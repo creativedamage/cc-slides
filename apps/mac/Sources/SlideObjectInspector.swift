@@ -894,6 +894,14 @@ struct SlideObjectInspector: View {
                     }
                     .help(AutomaticTimer.help)
                 }
+                if link.source == .productionClock {
+                    InspectorPicker("Shows", selection: linkWrite(object, \.sourceObjectName, default: ProductionClockStage.Field.main.rawValue)) {
+                        ForEach(ProductionClockStage.Field.allCases, id: \.self) { field in
+                            Text(field.title).tag(field.rawValue)
+                        }
+                    }
+                    .help("Which part of the Production Clock this box shows. Main and Aux take their color from the Production Clock's Timer Color.")
+                }
                 if link.source == .clock {
 
                     InspectorPicker("Format", selection: clockFormatSelection(object)) {
@@ -2892,6 +2900,7 @@ extension TextSourceKind {
         case .nextServiceTitle: "Next Service Title"
         case .timecode: "Timecode"
         case .videoMarkName: "Video Action Name"
+        case .productionClock: "Production Clock"
         }
     }
 }

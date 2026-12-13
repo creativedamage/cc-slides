@@ -399,6 +399,9 @@ public struct ConfidenceInfo: Sendable, Equatable {
 
     public var captureActive: Bool
 
+    /// The Production Clock (main, aux, clock name, information box), read by `.productionClock` text links.
+    public var productionClock: ProductionClockStage? = nil
+
     public init(
         current: SlideText? = nil,
         next: SlideText? = nil,

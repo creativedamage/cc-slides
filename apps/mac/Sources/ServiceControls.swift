@@ -25,6 +25,8 @@ final class ServiceControls {
 
     let timers: TimersController
 
+    let productionClock: ProductionClockController
+
     let media: MediaTransportController
 
     let recording: RecordingController
@@ -50,11 +52,13 @@ final class ServiceControls {
         self.audio = AudioController(appModel: appModel, media: render.media)
         self.timers = TimersController(render: render)
         self.timers.moveUndo = appModel.moveUndo
+        self.productionClock = ProductionClockController(timers: timers, render: render)
         self.media = MediaTransportController(appModel: appModel, render: render)
         self.recording = RecordingController(render: render)
         self.streaming = StreamingController(render: render)
         self.mixer = AudioMixerController(audio: audio)
         self.timeline.controls = self
+        self.productionClock.controls = self
         self.timecode.controls = self
 
         media.runVideoActions = { [weak self] actions in self?.actionRouter?.execute(actions) }

@@ -4,6 +4,7 @@ enum ServiceControlsModule: String, Codable, CaseIterable, Sendable {
     case audio
     case mixer
     case timers
+    case productionClock
 
     case tracking
     case alerts
@@ -15,7 +16,7 @@ enum ServiceControlsModule: String, Codable, CaseIterable, Sendable {
     case timecode
 
     static let defaultOrder: [ServiceControlsModule] = [
-        .combos, .timers, .tracking, .audio, .alerts,
+        .combos, .timers, .productionClock, .tracking, .audio, .alerts,
         .mixer, .confidence, .outputs, .timecode,
     ]
 
@@ -24,6 +25,7 @@ enum ServiceControlsModule: String, Codable, CaseIterable, Sendable {
         case .audio: "Music"
         case .mixer: "Mixer"
         case .timers: "Timers"
+        case .productionClock: "Production Clock"
         case .tracking: "Service Tracking"
         case .alerts: "Alerts"
         case .combos: "Combos"
@@ -38,6 +40,7 @@ enum ServiceControlsModule: String, Codable, CaseIterable, Sendable {
         case .audio: .audio
         case .mixer: .mixer
         case .timers: .timers
+        case .productionClock: .timers
         case .tracking: .timers
         case .alerts: .alerts
         case .combos: .combos

@@ -3452,7 +3452,8 @@
         "currentPresentation",
         "nextServiceTitle",
         "timecode",
-        "videoMarkName"
+        "videoMarkName",
+        "productionClock"
       ]
     },
     "TimerTextFormat": {

@@ -260,6 +260,39 @@ final class TimersController {
         }
     }
 
+    /// Sets what the timer shows now: a countdown's remaining time, or a count-up's elapsed time. Keeps it running if it was.
+    func setValue(id: String, seconds: TimeInterval) {
+        mutate(id) {
+            let value = max(0, seconds)
+            switch $0.mode {
+            case .countdown:
+                $0.durationSeconds = value
+                $0.banked = 0
+            case .countUp:
+                $0.banked = value
+            case .countdownToTime:
+                return
+            }
+            $0.runningSince = $0.isRunning ? Date() : nil
+        }
+    }
+
+    /// Adds (or with a negative amount, takes away) time from what the timer shows, without restarting it.
+    func adjust(id: String, by seconds: TimeInterval) {
+        mutate(id) {
+            let now = Date()
+            switch $0.mode {
+            case .countdown:
+                $0.durationSeconds = max(0, $0.durationSeconds + seconds)
+            case .countUp:
+                let running = $0.isRunning ? max(0, now.timeIntervalSince($0.runningSince ?? now)) : 0
+                $0.banked = max(0, $0.elapsed(at: now) + seconds) - running
+            case .countdownToTime:
+                $0.targetTime = ($0.targetTime ?? now).addingTimeInterval(seconds)
+            }
+        }
+    }
+
     func start(id: String) {
         APIFireFeed.shared.publish(APIFireEvent(kind: .timer, id: id, timer: .play))
         mutate(id) {

@@ -7,6 +7,7 @@ public enum ConfidenceLayoutTemplate: String, CaseIterable, Sendable {
     case timers
     case currentOverNext
     case currentOverNextChords
+    case productionClock
 
     public var title: String {
         switch self {
@@ -16,6 +17,7 @@ public enum ConfidenceLayoutTemplate: String, CaseIterable, Sendable {
         case .timers: "Timers"
         case .currentOverNext: "Current Over Next"
         case .currentOverNextChords: "Current Over Next + Chords"
+        case .productionClock: "Production Clock"
         }
     }
 
@@ -35,6 +37,7 @@ public enum ConfidenceLayoutTemplate: String, CaseIterable, Sendable {
         case .timers: Self.timers(name: name)
         case .currentOverNext: Self.currentOverNext(name: name)
         case .currentOverNextChords: Self.currentOverNextChords(name: name)
+        case .productionClock: Self.productionClock(name: name)
         }
     }
 
@@ -168,6 +171,49 @@ public enum ConfidenceLayoutTemplate: String, CaseIterable, Sendable {
                        x: 100, y: 796, width: 1720, height: 194,
                        size: 72, alignment: .left, chords: true, maxLines: 1),
                 caption("NEXT SLIDE", x: 60, width: 1800, boxBottom: 1020, color: amber),
+            ]
+        )
+    }
+
+    /// The Production Clock's stage clock: the clock name, the aux time, the information box and a big main time,
+    /// in outlined boxes on dark grey. Every text reads the Production Clock module (`.productionClock` links).
+    static func productionClock(name: String) -> ConfidenceLayout {
+        func field(_ objectName: String, _ field: String, x: Double, y: Double, width: Double, height: Double,
+                   size: Double, color: String, tabular: Bool = false, bold: Bool = false) -> SlideObject {
+            var object = linked(objectName, .productionClock, x: x, y: y, width: width, height: height,
+                                size: size, color: color, tabular: tabular, shrink: true, minSize: 24)
+            object.textLink?.sourceObjectName = field
+            if bold { object.textStyle?.fontName = "HelveticaNeue-Bold" }
+            return object
+        }
+        var backdrop = SlideObject(id: UUID().uuidString, objectKind: .shape, name: "Background", text: "")
+        backdrop.shapeKind = .rectangle
+        backdrop.x = 0
+        backdrop.y = 0
+        backdrop.width = 1920
+        backdrop.height = 1080
+        backdrop.fill = ObjectFill(fillKind: .solid, colorHex: "#2B2B2BFF")
+        let outline = "#D9D9D9FF"
+        return ConfidenceLayout(
+            id: UUID().uuidString,
+            name: name,
+            objects: [
+                backdrop,
+                field("Clock Name", "clockName", x: 60, y: 24, width: 1800, height: 76,
+                      size: 56, color: "#A6A6A6FF", bold: true),
+                box("Aux Box", x: 60, y: 112, width: 1800, height: 236, color: outline),
+                field("Aux Time", "aux", x: 100, y: 124, width: 1720, height: 212,
+                      size: 190, color: "#FFFFFFFF", tabular: true),
+                box("Information Box", x: 60, y: 372, width: 1800, height: 262, color: outline),
+                field("Information", "infoLabel", x: 100, y: 384, width: 1720, height: 70,
+                      size: 58, color: "#FFFFFFFF", bold: true),
+                field("Information Value", "infoValue", x: 100, y: 452, width: 1720, height: 104,
+                      size: 92, color: "#FFD60AFF", bold: true),
+                field("Information Subtitle", "infoSubtitle", x: 100, y: 556, width: 1720, height: 66,
+                      size: 54, color: "#FF9F0AFF"),
+                box("Main Box", x: 60, y: 658, width: 1800, height: 398, color: outline),
+                field("Main Time", "main", x: 100, y: 672, width: 1720, height: 370,
+                      size: 340, color: "#FF3B30FF", tabular: true),
             ]
         )
     }

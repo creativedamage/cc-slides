@@ -59,7 +59,22 @@ public enum LinkedText {
             guard let alert = info.alert, alert.showsOnConfidence, info.alertVisible else { return nil }
 
             return nonEmpty(resolvedAlertMessage(alert.message, info: info, at: date))
+        case .productionClock:
+            return productionClockText(for: link, info: info, at: date)
         }
+    }
+
+    /// A `.productionClock` link's text. Outside a live show (the editor preview) it shows the Production Clock's sample values.
+    static func productionClockText(for link: TextLink, info: ConfidenceInfo, at date: Date) -> String? {
+        let field = ProductionClockStage.Field(rawValue: link.sourceObjectName ?? "") ?? .main
+        guard let stage = info.productionClock else {
+            switch field {
+            case .main: return "24:50"
+            case .aux: return "01:30"
+            default: return ProductionClockStage.preview.text(field, timers: [], at: date)
+            }
+        }
+        return stage.text(field, timers: info.timers, at: date)
     }
 
     public static func resolvedObjects(
@@ -115,6 +130,10 @@ public enum LinkedText {
         switch link.source {
         case .timer:
             return timer(for: link, in: info)?.activeWarning(at: date)?.colorHex
+        case .productionClock:
+            let field = ProductionClockStage.Field(rawValue: link.sourceObjectName ?? "") ?? .main
+            if let clock = (info.productionClock ?? ProductionClockStage.preview).clock(field) { return clock.colorHex }
+            return nil
         case .videoCountdown:
             guard let video = info.videoCountdown(forLayer: link.videoLayer),
                   video.duration > 0 else { return nil }
@@ -132,7 +151,7 @@ public enum LinkedText {
 
     public static func isTimeVarying(_ link: TextLink) -> Bool {
         switch link.source {
-        case .clock, .timer, .videoCountdown, .timecode, .videoMarkName:
+        case .clock, .timer, .videoCountdown, .timecode, .videoMarkName, .productionClock:
             return true
         case .currentSlide, .nextSlide, .lastSlide, .slidePosition,
              .currentServiceItem, .nextServiceItem, .stageMessage, .currentGroup,
@@ -150,7 +169,7 @@ public enum LinkedText {
             return true
         case .clock, .currentSlide, .nextSlide, .lastSlide, .slidePosition,
              .currentServiceItem, .nextServiceItem, .stageMessage, .currentGroup,
-             .currentPresentation, .nextServiceTitle, .videoMarkName:
+             .currentPresentation, .nextServiceTitle, .videoMarkName, .productionClock:
             return false
         }
     }

@@ -2211,6 +2211,7 @@ public enum TextSourceKind: String, Codable, Sendable, CaseIterable, Equatable {
     case nextServiceTitle
     case timecode
     case videoMarkName
+    case productionClock
 }
 
 public enum TimerTextFormat: String, Codable, Sendable, CaseIterable, Equatable {
