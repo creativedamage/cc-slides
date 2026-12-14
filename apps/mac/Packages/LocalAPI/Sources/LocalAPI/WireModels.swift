@@ -90,15 +90,25 @@ public struct APIFireSource: Codable, Sendable, Equatable {
         case timecode, timeline
 
         case follow
+
+        /// Replayed from another computer in this computer's Network Link.
+        case link
     }
 
     public var kind: Kind
 
     public var name: String?
 
-    public init(kind: Kind, name: String? = nil) {
+    /// Network Link: the computer the click first happened on, and which click it was there (`seq@ms`).
+    /// Linked computers pass clicks on to each other, and these two say when a click has been seen already.
+    public var origin: String?
+    public var originEvent: String?
+
+    public init(kind: Kind, name: String? = nil, origin: String? = nil, originEvent: String? = nil) {
         self.kind = kind
         self.name = name
+        self.origin = origin
+        self.originEvent = originEvent
     }
 
     @TaskLocal public static var current: APIFireSource?

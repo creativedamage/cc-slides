@@ -449,8 +449,35 @@ struct AppSettingsView: View {
         ))
         rows.append(contentsOf: apiRows)
         rows.append(contentsOf: backupComputerRows)
+        rows.append(networkLinkRow)
         return rows
             .sorted { SettingsLayout.order(ofRow: $0.id) < SettingsLayout.order(ofRow: $1.id) }
+    }
+
+    private var networkLinkRow: SettingsRowSpec {
+        let link = NetworkLinkController.shared
+        let live = link.members.filter { link.health[$0.stationHexId] == .live }
+        let title = !link.enabled ? "Off" : link.members.isEmpty ? "Not linked yet"
+            : "Linked with \(link.members.count) \(link.members.count == 1 ? "computer" : "computers")"
+        let caption = link.members.isEmpty
+            ? "Computers in a link stay in step: a click on any of them fires on all of them, and each keeps its own screens."
+            : link.members.map { member in
+                let state = member.paused == true ? "off there" : link.health[member.stationHexId].map { health in
+                    switch health {
+                    case .live: "connected"
+                    case .connecting: "connecting"
+                    case .lost: "not answering"
+                    case .gaveUp: "can't reach it"
+                    }
+                } ?? "off here"
+                return "\(member.name): \(state)"
+            }.joined(separator: " · ") + (link.problem.map { "\n\($0)" } ?? "")
+        let dot: Color = !link.enabled || link.members.isEmpty ? .secondary
+            : live.count == link.members.count ? .green : live.isEmpty ? .red : .orange
+        return SettingsRowSpec(
+            id: "station.networkLink", title: title, caption: caption,
+            keywords: "network link sync mirror linked computers two macs propresenter tcp same tile click together group",
+            control: AnyView(NetworkLinkControl(api: api)), dot: dot)
     }
 
     private var backupComputerRows: [SettingsRowSpec] {
