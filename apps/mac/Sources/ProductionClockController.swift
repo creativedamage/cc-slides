@@ -62,7 +62,7 @@ final class ProductionClockController {
 
     struct Settings: Codable, Equatable, Sendable {
         var clockName = "MASTER TIME"
-        var main = ClockSettings(colorHex: "#FF3B30FF", setSeconds: 25 * 60)
+        var main = ClockSettings(colorHex: "#FF0000FF", setSeconds: 25 * 60)
         var aux = ClockSettings(setSeconds: 90)
         var bounce = true
         var flashAtZero = false

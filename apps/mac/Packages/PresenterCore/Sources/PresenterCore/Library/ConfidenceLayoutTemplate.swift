@@ -175,15 +175,28 @@ public enum ConfidenceLayoutTemplate: String, CaseIterable, Sendable {
         )
     }
 
-    /// The Production Clock's stage clock: the clock name, the aux time, the information box and a big main time,
-    /// in outlined boxes on dark grey. Every text reads the Production Clock module (`.productionClock` links).
+    /// The Production Clock's stage clock, laid out like a broadcast master clock: a title bar, the aux time and the
+    /// information box side by side, and a big red main time underneath, each in a dark rounded box with a thin
+    /// grey edge. Every text reads the Production Clock module (`.productionClock` links).
     static func productionClock(name: String) -> ConfidenceLayout {
         func field(_ objectName: String, _ field: String, x: Double, y: Double, width: Double, height: Double,
-                   size: Double, color: String, tabular: Bool = false, bold: Bool = false) -> SlideObject {
+                   size: Double, color: String, tabular: Bool = false, font: String? = nil) -> SlideObject {
             var object = linked(objectName, .productionClock, x: x, y: y, width: width, height: height,
                                 size: size, color: color, tabular: tabular, shrink: true, minSize: 24)
             object.textLink?.sourceObjectName = field
-            if bold { object.textStyle?.fontName = "HelveticaNeue-Bold" }
+            if let font { object.textStyle?.fontName = font }
+            return object
+        }
+        func panel(_ objectName: String, x: Double, y: Double, width: Double, height: Double) -> SlideObject {
+            var object = SlideObject(id: UUID().uuidString, objectKind: .shape, name: objectName, text: "")
+            object.shapeKind = .roundedRectangle
+            object.cornerRadius = 12
+            object.x = x
+            object.y = y
+            object.width = width
+            object.height = height
+            object.fill = ObjectFill(fillKind: .solid, colorHex: "#1A1A1AFF")
+            object.stroke = ObjectStroke(colorHex: "#4A4A4AFF", width: 3)
             return object
         }
         var backdrop = SlideObject(id: UUID().uuidString, objectKind: .shape, name: "Background", text: "")
@@ -192,28 +205,30 @@ public enum ConfidenceLayoutTemplate: String, CaseIterable, Sendable {
         backdrop.y = 0
         backdrop.width = 1920
         backdrop.height = 1080
-        backdrop.fill = ObjectFill(fillKind: .solid, colorHex: "#2B2B2BFF")
-        let outline = "#D9D9D9FF"
+        backdrop.fill = ObjectFill(fillKind: .solid, colorHex: "#111111FF")
+        let bold = "HelveticaNeue-Bold"
+        let light = "HelveticaNeue-Light"
         return ConfidenceLayout(
             id: UUID().uuidString,
             name: name,
             objects: [
                 backdrop,
-                field("Clock Name", "clockName", x: 60, y: 24, width: 1800, height: 76,
-                      size: 56, color: "#A6A6A6FF", bold: true),
-                box("Aux Box", x: 60, y: 112, width: 1800, height: 236, color: outline),
-                field("Aux Time", "aux", x: 100, y: 124, width: 1720, height: 212,
-                      size: 190, color: "#FFFFFFFF", tabular: true),
-                box("Information Box", x: 60, y: 372, width: 1800, height: 262, color: outline),
-                field("Information", "infoLabel", x: 100, y: 384, width: 1720, height: 70,
-                      size: 58, color: "#FFFFFFFF", bold: true),
-                field("Information Value", "infoValue", x: 100, y: 452, width: 1720, height: 104,
-                      size: 92, color: "#FFD60AFF", bold: true),
-                field("Information Subtitle", "infoSubtitle", x: 100, y: 556, width: 1720, height: 66,
-                      size: 54, color: "#FF9F0AFF"),
-                box("Main Box", x: 60, y: 658, width: 1800, height: 398, color: outline),
-                field("Main Time", "main", x: 100, y: 672, width: 1720, height: 370,
-                      size: 340, color: "#FF3B30FF", tabular: true),
+                panel("Title Box", x: 22, y: 22, width: 1876, height: 118),
+                field("Clock Name", "clockName", x: 52, y: 30, width: 1816, height: 102,
+                      size: 84, color: "#9E9E9EFF", font: bold),
+                panel("Aux Box", x: 22, y: 162, width: 916, height: 252),
+                field("Aux Time", "aux", x: 52, y: 172, width: 856, height: 232,
+                      size: 200, color: "#FFFFFFFF", tabular: true, font: light),
+                panel("Information Box", x: 982, y: 162, width: 916, height: 252),
+                field("Information", "infoLabel", x: 1012, y: 176, width: 856, height: 72,
+                      size: 60, color: "#D0D0D0FF", font: light),
+                field("Information Value", "infoValue", x: 1012, y: 244, width: 856, height: 94,
+                      size: 84, color: "#FFF200FF", font: bold),
+                field("Information Subtitle", "infoSubtitle", x: 1012, y: 334, width: 856, height: 70,
+                      size: 58, color: "#E8662AFF", font: light),
+                panel("Main Box", x: 22, y: 436, width: 1876, height: 622),
+                field("Main Time", "main", x: 52, y: 456, width: 1816, height: 582,
+                      size: 420, color: "#FF0000FF", tabular: true, font: bold),
             ]
         )
     }
