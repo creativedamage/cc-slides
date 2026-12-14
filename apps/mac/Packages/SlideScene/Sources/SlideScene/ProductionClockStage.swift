@@ -127,7 +127,7 @@ public struct ProductionClockStage: Sendable, Equatable {
     }
 
     public static let preview = ProductionClockStage(
-        main: Clock(timerId: "", colorHex: "#FF3B30FF"),
+        main: Clock(timerId: "", colorHex: "#FF0000FF"),
         aux: Clock(timerId: ""),
         infoValue: "ALPHA", infoSubtitle: "Session 1"
     )
