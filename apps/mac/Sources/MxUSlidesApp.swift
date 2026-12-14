@@ -182,6 +182,7 @@ struct MxUSlidesApp: App {
             _serviceTracking = State(initialValue: tracking)
             FollowController.shared.useKeys(of: api)
             FollowController.shared.configure(bridge: api.bridge, controls: controls)
+            NetworkLinkController.shared.configure(bridge: api.bridge, controls: controls, api: api)
         }
     }
 

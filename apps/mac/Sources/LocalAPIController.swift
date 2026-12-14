@@ -244,7 +244,7 @@ final class LocalAPIController {
                     Task { @MainActor in FollowController.shared.refreshBackups() }
                 }
             ),
-            routes: APIRouteTable.build(bridge: bridge) + Self.followRoutes(model: appModel),
+            routes: APIRouteTable.build(bridge: bridge) + Self.followRoutes(model: appModel) + Self.linkRoutes(),
             tokens: tokens
         )
         self.server = server
@@ -350,6 +350,36 @@ final class LocalAPIController {
                      summary: "A backup tells its booth who is in charge.", tag: "Follow", responseSchema: object) { context in
                 let command = try context.decode(APIFollowRoleCommand.self)
                 return .json(await FollowController.shared.receiveRole(command))
+            },
+        ]
+    }
+
+    private static func linkRoutes() -> [APIRoute] {
+        let object: JSONValue = .object(["type": .string("object")])
+        return [
+            APIRoute("GET", "/v1/link", scope: .view, operationId: "linkStatus",
+                     summary: "Network Link: on or off, and the linked computers.", tag: "Network Link", responseSchema: object) { _ in
+                .json(await NetworkLinkController.shared.status)
+            },
+            APIRoute("POST", "/v1/link/join", scope: .control, operationId: "linkJoin",
+                     summary: "A computer that paired with this one's code joins its Network Link.", tag: "Network Link", responseSchema: .ref("OK")) { context in
+                let request = try context.decode(APILinkJoinRequest.self)
+                guard await NetworkLinkController.shared.receiveJoin(request) else {
+                    throw APIError(status: 409, code: "link", message: "Pair with this computer's code first.")
+                }
+                return .ok
+            },
+            APIRoute("POST", "/v1/link/leave", scope: .control, operationId: "linkLeave",
+                     summary: "A linked computer leaves this one's Network Link.", tag: "Network Link", responseSchema: .ref("OK")) { context in
+                let member = try context.decode(APILinkMember.self)
+                await NetworkLinkController.shared.receiveLeave(member)
+                return .ok
+            },
+            APIRoute("POST", "/v1/link/state", scope: .control, operationId: "linkState",
+                     summary: "A linked computer turned its Network Link on or off.", tag: "Network Link", responseSchema: .ref("OK")) { context in
+                let member = try context.decode(APILinkMember.self)
+                await NetworkLinkController.shared.receiveState(member)
+                return .ok
             },
         ]
     }

@@ -25,6 +25,7 @@ import Testing
             "library.scheduledBackup": "backup",
             "station.backup": "backup",
             "station.beBackup": "backup",
+            "station.networkLink": "backup",
             "audio.fadeEnabled": "present",
         ]
         for (row, page) in expected {

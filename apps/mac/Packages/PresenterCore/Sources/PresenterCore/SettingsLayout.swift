@@ -26,6 +26,7 @@ public enum SettingsLayout {
         ]),
         Page(id: "backup", sections: [
             Section("Backup computer", ["station.backup", "station.beBackup"]),
+            Section("Network Link", ["station.networkLink"]),
             Section("Restore", ["library.scheduledBackup"]),
         ]),
         Page(id: "present", sections: [
