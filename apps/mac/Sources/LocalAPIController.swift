@@ -370,6 +370,13 @@ final class LocalAPIController {
                 guard let snapshot = await bridge.serviceSnapshot(id: nil) else { throw APIError.notFound("No service is open.") }
                 return .json(snapshot)
             },
+            APIRoute("GET", "/v1/presentation/{id}/slides", scope: .view, operationId: "presentationSlides",
+                     summary: "A library presentation's slides for a remote, in its default arrangement. Fire one with POST /v1/show/slide and presentationId + slideId.",
+                     tag: "Remote", responseSchema: object) { context in
+                let id = try context.pathParameter("id")
+                guard let slides = await bridge.presentationSlides(id: id) else { throw APIError.notFound("No presentation '\(id)'.") }
+                return .json(slides)
+            },
             APIRoute("GET", "/v1/service/{id}", scope: .view, operationId: "serviceSnapshot",
                      summary: "One service for a remote, like GET /v1/service.", tag: "Remote", responseSchema: object) { context in
                 let id = try context.pathParameter("id")
