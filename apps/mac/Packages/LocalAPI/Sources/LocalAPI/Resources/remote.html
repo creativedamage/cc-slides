@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111214">
+<title>Remote</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%274%27 fill=%27%233d8bff%27/%3E%3Cpath d=%27M6 4l6 4-6 4z%27 fill=%27white%27/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #111214; --panel: #1b1c20; --panel2: #24262b; --line: #2f3137; --text: #f2f2f4; --muted: #9a9ca5;
+    --accent: #3d8bff; --live: #e5484d; --ok: #30a46c; --warn: #f5a524; --radius: 10px;
+    --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: var(--panel2); border-radius: var(--radius);
+    padding: 10px 14px; cursor: pointer; touch-action: manipulation; }
+  button:active { filter: brightness(1.25); }
+  button:disabled { opacity: .45; }
+  button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { background: #3a1d20; color: #ff9b9e; }
+  input, textarea, select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 10px 12px; width: 100%; }
+  textarea { resize: vertical; min-height: 84px; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+
+  /* Pairing */
+  #pair { max-width: 380px; margin: 0 auto; padding: calc(40px + var(--safe-t)) 22px 22px; }
+  #pair h1 { font-size: 26px; margin: 0 0 6px; }
+  #pair label { display: block; margin: 18px 0 6px; color: var(--muted); font-size: 13px; }
+  #code { font-size: 30px; letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; }
+  #pair button { width: 100%; margin-top: 22px; padding: 14px; }
+  #pairError { color: #ff9b9e; margin-top: 12px; min-height: 1.4em; }
+
+  /* App */
+  #app { display: flex; flex-direction: column; height: 100%; }
+  header { display: flex; align-items: center; gap: 10px; padding: calc(10px + var(--safe-t)) 14px 10px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); flex: none; }
+  #dot.live { background: var(--ok); }
+  #dot.down { background: var(--live); }
+  #serviceButton { flex: 1; min-width: 0; text-align: left; background: none; padding: 4px 0; font-weight: 600; font-size: 17px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #serviceButton::after { content: " ▾"; color: var(--muted); font-weight: 400; }
+  #menuButton { background: none; padding: 4px 8px; font-size: 20px; }
+
+  #livebar { padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); display: grid; gap: 4px; }
+  #livebar .row { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  #livebar .tag { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); width: 38px; }
+  #livebar .tag.on { color: var(--live); }
+  #liveText, #nextText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #liveExtras { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; background: var(--panel2); border-radius: 999px; padding: 3px 9px; display: inline-flex; gap: 6px; align-items: center; }
+  .chip button { padding: 0 2px; background: none; color: var(--muted); }
+
+  nav { display: flex; gap: 4px; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { flex: 1; padding: 8px 10px; background: none; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  nav button.on { background: var(--panel2); color: var(--text); }
+
+  main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px 18px; }
+
+  /* Service */
+  .item { margin-bottom: 8px; background: var(--panel); border-radius: var(--radius); overflow: hidden; }
+  .itemHead { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; padding: 12px 12px; border-radius: 0; }
+  .itemHead .swatch { width: 4px; align-self: stretch; border-radius: 2px; background: var(--line); flex: none; }
+  .itemHead .name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .itemHead .meta { color: var(--muted); font-size: 13px; flex: none; }
+  .itemHead.liveItem .name::before { content: "● "; color: var(--live); }
+  .header { margin: 16px 4px 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 0 10px 12px; }
+  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+  .tile { position: relative; padding: 0; background: #000; border-radius: 8px; overflow: hidden; text-align: left; outline: 2px solid transparent; }
+  .tile.live { outline: 3px solid var(--live); }
+  .tile .pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #000; }
+  .tile .words { position: absolute; inset: 0 0 26px 0; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 8px; font-size: 12px; line-height: 1.25; color: #ddd; white-space: pre-line; overflow: hidden; }
+  .tile .label { display: flex; gap: 6px; align-items: center; height: 26px; padding: 0 8px; background: var(--panel2); font-size: 12px; }
+  .tile .label .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tile .label .g { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .tile .bar { position: absolute; left: 0; right: 0; bottom: 26px; height: 3px; }
+  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+
+  /* Messages, timers, stage */
+  .card { background: var(--panel); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .seg { display: flex; gap: 6px; margin: 10px 0; }
+  .seg button { flex: 1; padding: 8px; color: var(--muted); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .actions button { flex: 1; }
+  .timer { display: flex; align-items: center; gap: 10px; }
+  .timer .tn { flex: 1; min-width: 0; }
+  .timer .tn div:first-child { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .timer .digits { font-size: 26px; font-variant-numeric: tabular-nums; font-weight: 600; min-width: 92px; text-align: right; }
+  .timer .digits.over { color: var(--live); }
+  .timer button { padding: 10px 12px; }
+  #stage { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+  #stageClock { font-size: 22px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  #stageNow { font-size: clamp(22px, 6vw, 44px); font-weight: 600; white-space: pre-line; line-height: 1.2; }
+  #stageNext { font-size: clamp(16px, 4vw, 28px); color: var(--muted); white-space: pre-line; }
+  #stageTimer { font-size: clamp(40px, 14vw, 110px); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+
+  /* Transport */
+  footer { display: grid; grid-template-columns: 1fr 0.8fr 1.4fr; gap: 8px; padding: 10px 12px calc(10px + var(--safe-b));
+    background: var(--panel); border-top: 1px solid var(--line); }
+  footer button { padding: 18px 8px; font-size: 18px; font-weight: 600; }
+  #next { background: var(--accent); color: #fff; }
+
+  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; z-index: 10; }
+  .sheet > div { width: 100%; max-height: 80%; overflow-y: auto; background: var(--panel); border-radius: 16px 16px 0 0;
+    padding: 16px 14px calc(16px + var(--safe-b)); }
+  .sheet h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 600; }
+  .sheet .list button { display: block; width: 100%; text-align: left; margin-bottom: 6px; }
+  .sheet .list button.on { outline: 2px solid var(--accent); }
+  .sheet .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sheet .grid button { padding: 16px 8px; }
+  #toast { position: fixed; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); background: #3a1d20; color: #ffd0d2;
+    padding: 10px 14px; border-radius: 10px; font-size: 14px; max-width: 90%; z-index: 20; }
+</style>
+</head>
+<body>
+
+<section id="pair" class="hidden">
+  <h1>Remote</h1>
+  <p class="muted" id="pairHost">Connect this device to run the show.</p>
+  <label for="deviceName">This device's name</label>
+  <input id="deviceName" autocomplete="off" maxlength="40">
+  <label for="code">Code shown on the Mac (Settings › API › Web remote)</label>
+  <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000">
+  <button id="pairButton" class="primary">Connect</button>
+  <div id="pairError"></div>
+</section>
+
+<section id="app" class="hidden">
+  <header>
+    <span id="dot" title="Connecting"></span>
+    <button id="serviceButton">Remote</button>
+    <button id="menuButton" aria-label="More">⋯</button>
+  </header>
+  <div id="livebar">
+    <div class="row"><span class="tag" id="liveTag">Live</span><span id="liveText" class="muted">Nothing on screen</span></div>
+    <div class="row"><span class="tag">Next</span><span id="nextText" class="muted">—</span></div>
+    <div id="liveExtras"></div>
+  </div>
+  <nav>
+    <button data-tab="service" class="on">Service</button>
+    <button data-tab="messages">Messages</button>
+    <button data-tab="timers">Timers</button>
+    <button data-tab="stage">Stage</button>
+  </nav>
+  <main>
+    <div id="tab-service"></div>
+    <div id="tab-messages" class="hidden">
+      <div class="card">
+        <h3>Message</h3>
+        <textarea id="message" placeholder="Parking lot lights are on"></textarea>
+        <div class="seg" id="target">
+          <button data-v="confidence" class="on">Stage</button>
+          <button data-v="audience">Audience</button>
+          <button data-v="both">Both</button>
+        </div>
+        <div class="actions">
+          <button id="sendMessage" class="primary">Show</button>
+          <button id="hideMessage">Hide</button>
+        </div>
+        <p class="small muted" id="messageNow"></p>
+      </div>
+    </div>
+    <div id="tab-timers" class="hidden"></div>
+    <div id="tab-stage" class="hidden">
+      <div id="stage">
+        <div id="stageClock"></div>
+        <div id="stageNow"></div>
+        <div id="stageNext"></div>
+        <div id="stageTimer"></div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <button id="prev" aria-label="Back">◀︎ Back</button>
+    <button id="clear">Clear</button>
+    <button id="next" aria-label="Next">Next ▶︎</button>
+  </footer>
+</section>
+
+<div id="sheet" class="sheet hidden"><div id="sheetBody"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+"use strict";
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get: (k) => { try { return localStorage.getItem("remote." + k); } catch { return null; } },
+    set: (k, v) => { try { v == null ? localStorage.removeItem("remote." + k) : localStorage.setItem("remote." + k, v); } catch {} },
+  };
+  const state = { token: store.get("token"), show: null, service: null, timers: [], open: null, tab: "service", ws: null, wsAlive: false, retry: 0, target: "confidence" };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- network
+  async function api(method, path, body) {
+    const res = await fetch(path, {
+      method, headers: { "Authorization": "Bearer " + state.token, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) { unpaired(); throw new Error("This device isn't paired any more."); }
+    const text = await res.text();
+    const data = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
+    if (!res.ok) throw new Error((data && data.message) || ("The Mac answered " + res.status + "."));
+    return data;
+  }
+  const act = (method, path, body) => api(method, path, body).catch((e) => toast(e.message));
+
+  function connect() {
+    if (state.ws) { try { state.ws.close(); } catch {} }
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(proto + "//" + location.host + "/v1/ws?token=" + encodeURIComponent(state.token));
+    state.ws = ws;
+    setDot("connecting");
+    ws.onopen = () => { state.retry = 0; };
+    ws.onmessage = (m) => {
+      let f; try { f = JSON.parse(m.data); } catch { return; }
+      if (f.type === "hello") {
+        state.wsAlive = true; setDot("live");
+        ws.send(JSON.stringify({ type: "subscribe", topics: ["show", "timers", "library"] }));
+        refresh();
+      } else if (f.type === "event") {
+        if (f.topic === "show") onShow(f.data);
+        else if (f.topic === "timers") { state.timers = Array.isArray(f.data) ? f.data : []; renderTimers(); }
+        else if (f.topic === "library") scheduleServiceReload();
+      }
+    };
+    ws.onclose = () => {
+      if (state.ws !== ws) return;
+      state.wsAlive = false; setDot("down");
+      if (!state.token) return;
+      // A closed socket right after opening usually means the key was forgotten on the Mac.
+      fetch("/v1/status", { headers: { Authorization: "Bearer " + state.token } }).then((r) => { if (r.status === 401) unpaired(); }).catch(() => {});
+      const wait = Math.min(8000, 500 * Math.pow(2, state.retry++));
+      setTimeout(() => { if (state.token && state.ws === ws) connect(); }, wait);
+    };
+  }
+  setInterval(() => { if (state.ws && state.ws.readyState === 1) state.ws.send('{"type":"ping"}'); }, 2000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.token && (!state.ws || state.ws.readyState > 1)) connect();
+  });
+
+  async function refresh() {
+    try {
+      const [show, timers] = await Promise.all([api("GET", "/v1/status"), api("GET", "/v1/timers")]);
+      state.timers = timers || [];
+      onShow(show, true);
+      renderTimers();
+    } catch (e) { toast(e.message); }
+    loadService();
+  }
+
+  let serviceTimer = null;
+  function scheduleServiceReload() { clearTimeout(serviceTimer); serviceTimer = setTimeout(loadService, 600); }
+  async function loadService() {
+    try { state.service = await api("GET", "/v1/service"); }
+    catch { state.service = null; }
+    renderService();
+  }
+
+  // ---------- show state
+  function onShow(show, first) {
+    const before = state.show;
+    state.show = show || {};
+    if (!first && before && before.currentServiceId !== state.show.currentServiceId) loadService();
+    renderLive();
+    markLive();
+  }
+
+  function liveKey(show) {
+    const live = show && show.liveSlide;
+    if (!live) return null;
+    return live.serviceItemId != null && live.occurrence != null ? "i:" + live.serviceItemId + ":" + live.occurrence : "s:" + live.presentationId + ":" + live.slideId;
+  }
+
+  function renderLive() {
+    const s = state.show || {};
+    const live = s.liveSlide;
+    $("liveTag").classList.toggle("on", !!live);
+    $("liveText").textContent = live ? oneLine(live.text) || live.slideName || live.presentationName || "Slide" : "Nothing on screen";
+    $("liveText").classList.toggle("muted", !live);
+    const next = (s.nextSlide && s.nextSlide.text) || s.nextSlideText;
+    $("nextText").textContent = oneLine(next) || (s.position && s.position.nextItemName) || "—";
+    const chips = [];
+    for (const [layer, m] of Object.entries(s.mediaLayers || {})) chips.push(chip("▶︎ " + (m.mediaName || "Media"), "media", layer));
+    for (const o of s.overlays || []) chips.push(chip("◆ " + o.name, "overlay", o.id));
+    if (s.alert) chips.push(chip("✉︎ " + s.alert.message, "alert", s.alert.id));
+    $("liveExtras").innerHTML = chips.join("");
+    $("serviceButton").textContent = (s.service && s.service.name) || (state.service && state.service.service.name) || "Pick a service";
+    $("messageNow").textContent = s.alert ? "Showing: " + s.alert.message : "";
+    renderStage();
+  }
+  const oneLine = (t) => (t || "").replace(/\s*\n\s*/g, " / ").trim();
+  const chip = (text, kind, id) => `<span class="chip">${esc(text)}<button data-clear="${kind}" data-id="${esc(id)}" aria-label="Clear">✕</button></span>`;
+  $("liveExtras").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-clear]"); if (!b) return;
+    const kind = b.dataset.clear, id = b.dataset.id;
+    if (kind === "media") act("POST", "/v1/show/clear", { layer: id });
+    else if (kind === "overlay") act("POST", "/v1/overlays/" + encodeURIComponent(id) + "/dismiss");
+    else act("POST", "/v1/alerts/dismiss");
+  });
+
+  // ---------- service
+  function renderService() {
+    const box = $("tab-service");
+    const svc = state.service;
+    if (!svc) { box.innerHTML = `<div class="empty">No service is open on the Mac.<br><br><button id="pickService">Pick a Service</button></div>`; $("pickService").onclick = pickService; return; }
+    if (!svc.items.length) { box.innerHTML = `<div class="empty">This service is empty.</div>`; return; }
+    const liveItem = state.show && state.show.liveSlide && state.show.liveSlide.serviceItemId;
+    if (state.open == null) state.open = liveItem || (svc.items.find((i) => i.presentation) || {}).id || null;
+    const width = Math.min(640, Math.round((window.devicePixelRatio || 1) * 200));
+    box.innerHTML = svc.items.map((item) => {
+      if (item.kind === "header") return `<div class="header">${esc(item.name)}</div>`;
+      const color = item.colorHex ? hex(item.colorHex) : null;
+      const slides = item.presentation ? item.presentation.slides : [];
+      const meta = item.presentation ? slides.length + (slides.length === 1 ? " slide" : " slides") : item.kind === "media" ? "Media" : item.kind;
+      const open = state.open === item.id && slides.length;
+      return `<div class="item" data-item="${esc(item.id)}">
+        <button class="itemHead ${liveItem === item.id ? "liveItem" : ""}" data-head="${esc(item.id)}" data-kind="${esc(item.kind)}" data-ref="${esc(item.media ? item.media.id : "")}">
+          <span class="swatch" style="${color ? "background:" + color : ""}"></span>
+          <span class="name">${esc(item.name)}</span><span class="meta">${esc(meta)}</span>
+        </button>
+        ${open ? `<div class="tiles">${slides.map((s) => tile(item, s, width)).join("")}</div>` : ""}
+      </div>`;
+    }).join("");
+    markLive();
+    const live = box.querySelector(".tile.live");
+    if (live && !box.dataset.scrolled) { live.scrollIntoView({ block: "center" }); box.dataset.scrolled = "1"; }
+  }
+
+  function tile(item, s, width) {
+    const p = item.presentation;
+    const src = `/v1/slide-image?presentation=${encodeURIComponent(p.id)}&slide=${encodeURIComponent(s.id)}&width=${width}&token=${encodeURIComponent(state.token)}`;
+    const bar = s.groupColorHex ? `<span class="bar" style="background:${hex(s.groupColorHex)}"></span>` : "";
+    return `<button class="tile" data-fire="${esc(item.id)}" data-occ="${s.index}" data-key="i:${esc(item.id)}:${s.index}" data-skey="s:${esc(p.id)}:${esc(s.id)}">
+      <img class="pic" loading="lazy" alt="" src="${src}" onerror="this.style.visibility='hidden'; this.nextElementSibling.classList.remove('hidden')">
+      <span class="words hidden">${esc(s.text || "")}</span>${bar}
+      <span class="label"><span class="n">${s.index + 1}</span><span class="g">${esc(s.label || s.group || "")}</span></span>
+    </button>`;
+  }
+
+  function markLive() {
+    const key = liveKey(state.show);
+    document.querySelectorAll(".tile").forEach((t) => t.classList.toggle("live", !!key && (t.dataset.key === key || t.dataset.skey === key)));
+    const liveItem = state.show && state.show.liveSlide && state.show.liveSlide.serviceItemId;
+    document.querySelectorAll(".itemHead").forEach((h) => h.classList.toggle("liveItem", h.dataset.head === liveItem));
+  }
+
+  $("tab-service").addEventListener("click", (e) => {
+    const t = e.target.closest(".tile");
+    if (t) {
+      document.querySelectorAll(".tile.live").forEach((x) => x.classList.remove("live"));
+      t.classList.add("live");
+      act("POST", "/v1/show/slide", { serviceItemId: t.dataset.fire, occurrence: Number(t.dataset.occ) });
+      return;
+    }
+    const h = e.target.closest(".itemHead");
+    if (!h) return;
+    if (h.dataset.kind === "media" && h.dataset.ref) { act("POST", "/v1/media/" + encodeURIComponent(h.dataset.ref) + "/fire"); return; }
+    state.open = state.open === h.dataset.head ? "" : h.dataset.head;
+    renderService();
+  });
+
+  // "#RRGGBBAA" → css
+  function hex(h) { const m = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(h || ""); return m ? "#" + m[1] : "transparent"; }
+
+  async function pickService() {
+    let list = [];
+    try { list = await api("GET", "/v1/library/services"); } catch (e) { return toast(e.message); }
+    list.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+    const current = state.show && state.show.currentServiceId;
+    sheet(`<h2>Services</h2><div class="list">${list.map((s) => `<button data-svc="${esc(s.id)}" class="${s.id === current ? "on" : ""}">${esc(s.name)}</button>`).join("") || '<p class="muted">No services.</p>'}</div>`, (b) => {
+      const id = b.dataset.svc; if (!id) return;
+      closeSheet();
+      api("POST", "/v1/services/" + encodeURIComponent(id) + "/select").then(() => { state.open = null; $("tab-service").dataset.scrolled = ""; loadService(); }).catch((e) => toast(e.message));
+    });
+  }
+  $("serviceButton").onclick = pickService;
+
+  // ---------- transport
+  $("next").onclick = () => act("POST", "/v1/show/advance", { steps: 1 });
+  $("prev").onclick = () => act("POST", "/v1/show/advance", { steps: -1 });
+  $("clear").onclick = () => sheet(`<h2>Clear</h2><div class="grid">
+      <button data-c="slides">Slides</button><button data-c="media">Media</button>
+      <button data-c="overlays">Overlays</button><button data-c="audio">Music</button>
+      <button data-c="alerts">Messages</button><button data-c="all" class="danger">Clear All</button></div>`, (b) => {
+    const c = b.dataset.c; if (!c) return;
+    closeSheet();
+    c === "all" ? act("POST", "/v1/show/clear-all") : act("POST", "/v1/show/clear", { function: c });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches("input, textarea")) return;
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); $("next").click(); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); $("prev").click(); }
+  });
+
+  // ---------- messages
+  $("target").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    state.target = b.dataset.v;
+    $("target").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  });
+  $("sendMessage").onclick = () => {
+    const message = $("message").value.trim();
+    if (!message) return toast("Type a message first.");
+    act("POST", "/v1/alerts/fire", { message, target: state.target, behavior: "persist" });
+  };
+  $("hideMessage").onclick = () => act("POST", "/v1/alerts/dismiss");
+
+  // ---------- timers
+  function timerSeconds(t, now) {
+    const at = (d) => (d ? Date.parse(d) : NaN);
+    const run = t.running && t.runningSince ? Math.max(0, (now - at(t.runningSince)) / 1000) : 0;
+    const elapsed = (t.bankedSeconds || 0) + run;
+    if (t.mode === "countUp") return elapsed;
+    if (t.mode === "countdownToTime" && t.targetTime) return (at(t.targetTime) - now) / 1000;
+    if (t.durationSeconds != null) return t.durationSeconds - elapsed;
+    return t.displaySeconds;
+  }
+  function digits(sec) {
+    const neg = sec < 0, v = Math.abs(Math.trunc(sec)), h = Math.floor(v / 3600), m = Math.floor(v / 60) % 60, s = v % 60;
+    const two = (n) => String(n).padStart(2, "0");
+    return (neg ? "-" : "") + (h ? h + ":" + two(m) : two(m)) + ":" + two(s);
+  }
+  function renderTimers() {
+    const box = $("tab-timers");
+    if (!state.timers.length) { box.innerHTML = `<div class="empty">No timers on the Mac.</div>`; return; }
+    const now = Date.now();
+    box.innerHTML = `<div class="card">${state.timers.map((t) => {
+      const sec = timerSeconds(t, now);
+      return `<div class="timer" style="margin:6px 0">
+        <div class="tn"><div>${esc(t.name)}</div><div class="small muted">${esc(t.folderName || "")}</div></div>
+        <div class="digits ${sec < 0 ? "over" : ""}" data-t="${esc(t.id)}">${digits(sec)}</div>
+        <button data-play="${esc(t.id)}" data-on="${t.running ? 1 : 0}">${t.running ? "❚❚" : "▶︎"}</button>
+        <button data-reset="${esc(t.id)}">↺</button>
+      </div>`;
+    }).join("")}</div>`;
+  }
+  $("tab-timers").addEventListener("click", (e) => {
+    const p = e.target.closest("button[data-play]"), r = e.target.closest("button[data-reset]");
+    if (p) act("POST", "/v1/timers/" + encodeURIComponent(p.dataset.play) + (p.dataset.on === "1" ? "/pause" : "/play"));
+    if (r) act("POST", "/v1/timers/" + encodeURIComponent(r.dataset.reset) + "/reset");
+  });
+  setInterval(() => {
+    const now = Date.now();
+    for (const t of state.timers) {
+      const el = document.querySelector(`.digits[data-t="${CSS.escape(t.id)}"]`);
+      if (el) { const sec = timerSeconds(t, now); el.textContent = digits(sec); el.classList.toggle("over", sec < 0); }
+    }
+    if (state.tab === "stage") renderStage();
+  }, 250);
+
+  // ---------- stage
+  function renderStage() {
+    if (state.tab !== "stage") return;
+    const s = state.show || {};
+    $("stageClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("stageNow").textContent = (s.liveSlide && s.liveSlide.text) || (s.liveSlide ? s.liveSlide.slideName || "" : "");
+    $("stageNext").textContent = (s.nextSlide && s.nextSlide.text) || s.nextSlideText || "";
+    const running = state.timers.find((t) => t.running) || null;
+    $("stageTimer").textContent = running ? digits(timerSeconds(running, Date.now())) : "";
+  }
+
+  // ---------- tabs, sheet, toast
+  document.querySelector("nav").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tab]"); if (!b) return;
+    state.tab = b.dataset.tab;
+    document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
+    for (const t of ["service", "messages", "timers", "stage"]) $("tab-" + t).classList.toggle("hidden", t !== state.tab);
+    renderStage();
+  });
+  function sheet(html, onClick) {
+    $("sheetBody").innerHTML = html;
+    $("sheet").classList.remove("hidden");
+    $("sheetBody").onclick = (e) => { const b = e.target.closest("button"); if (b) onClick(b); };
+  }
+  function closeSheet() { $("sheet").classList.add("hidden"); }
+  $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
+  $("menuButton").onclick = () => sheet(`<h2>Remote</h2><div class="list">
+      <button data-m="reload">Reload</button>
+      <button data-m="forget" class="danger">Disconnect This Device</button></div>`, (b) => {
+    closeSheet();
+    if (b.dataset.m === "reload") { refresh(); }
+    if (b.dataset.m === "forget") { store.set("token", null); state.token = null; try { state.ws && state.ws.close(); } catch {} showPair(); }
+  });
+  let toastTimer = null;
+  function toast(text) { $("toast").textContent = text; $("toast").classList.remove("hidden"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 3500); }
+  function setDot(s) { $("dot").className = s === "live" ? "live" : s === "down" ? "down" : ""; $("dot").title = s === "live" ? "Connected" : s === "down" ? "Not connected" : "Connecting"; }
+
+  // ---------- pairing
+  function deviceID() { let id = store.get("device"); if (!id) { id = "remote-" + Math.random().toString(16).slice(2, 14); store.set("device", id); } return id; }
+  function guessName() {
+    const ua = navigator.userAgent;
+    return /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac browser" : "Browser";
+  }
+  function showPair() {
+    $("app").classList.add("hidden"); $("pair").classList.remove("hidden");
+    $("deviceName").value = store.get("name") || guessName();
+    $("pairHost").textContent = "Connect this device to run the show on " + location.hostname.replace(/\.local$/, "") + ".";
+    setTimeout(() => $("code").focus(), 50);
+  }
+  function unpaired() {
+    if (!state.token) return;
+    store.set("token", null); state.token = null;
+    try { state.ws && state.ws.close(); } catch {}
+    showPair();
+    $("pairError").textContent = "This device was disconnected on the Mac. Enter the code again.";
+  }
+  let pairing = false;
+  async function pair() {
+    if (pairing) return;
+    const code = $("code").value.replace(/\D/g, "");
+    const name = $("deviceName").value.trim() || guessName();
+    if (code.length !== 4) { $("pairError").textContent = "Enter the 4-digit code."; return; }
+    pairing = true; $("pairButton").disabled = true; $("pairError").textContent = "";
+    try {
+      const res = await fetch("/v1/follow/pair", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, name, stationHexId: deviceID(), purpose: "remote" }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "The Mac didn't accept that code.");
+      state.token = data.token; store.set("token", data.token); store.set("name", name);
+      start();
+    } catch (e) { $("pairError").textContent = e.message; }
+    finally { pairing = false; $("pairButton").disabled = false; }
+  }
+  $("pairButton").onclick = pair;
+  $("code").addEventListener("keydown", (e) => { if (e.key === "Enter") pair(); });
+  $("code").addEventListener("input", () => { if ($("code").value.replace(/\D/g, "").length === 4) pair(); });
+
+  function start() {
+    $("pair").classList.add("hidden"); $("app").classList.remove("hidden");
+    connect();
+  }
+  window.addEventListener("resize", () => { clearTimeout(window.__rs); window.__rs = setTimeout(renderService, 250); });
+
+  state.token ? start() : showPair();
+})();
+</script>
+</body>
+</html>

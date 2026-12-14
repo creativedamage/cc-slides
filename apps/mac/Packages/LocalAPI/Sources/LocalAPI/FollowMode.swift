@@ -160,7 +160,8 @@ public final class FollowPairing: @unchecked Sendable {
             return .json(APIError(status: 403, code: "wrong_code", message: "That code doesn't match. Check the code this computer shows."), status: 403)
         }
 
-        let name = FollowPresence.prefix + request.name
+        let prefix = request.purpose == RemotePage.purpose ? RemotePage.tokenPrefix : FollowPresence.prefix
+        let name = prefix + request.name
         for old in tokens.all where old.name == name { tokens.revoke(id: old.id) }
         let minted = tokens.create(name: name, scope: .control)
         return .json(APIFollowPairResponse(token: minted.secret))
@@ -214,10 +215,14 @@ public struct APIFollowPairRequest: Codable, Sendable, Equatable {
     public var stationHexId: String
     public var name: String
 
-    public init(code: String, stationHexId: String, name: String) {
+    /// nil pairs a backup; `RemotePage.purpose` pairs a web remote.
+    public var purpose: String?
+
+    public init(code: String, stationHexId: String, name: String, purpose: String? = nil) {
         self.code = code
         self.stationHexId = stationHexId
         self.name = name
+        self.purpose = purpose
     }
 }
 
