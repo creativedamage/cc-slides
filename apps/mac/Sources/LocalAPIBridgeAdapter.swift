@@ -1033,6 +1033,27 @@ final class AppAPIBridge: LocalAPIBridge {
         return APIServiceSnapshot(service: APIShowStatus.ServiceRef(id: service.id, name: service.name), items: items)
     }
 
+    /// One library presentation's slides for the web remote, in its default arrangement.
+    /// Fire one with `POST /v1/show/slide` and presentationId + slideId.
+    func presentationSlides(id: String) async -> APIServiceSnapshot.PresentationRef? {
+        guard let deck = await libraryDeck(id) else { return nil }
+        let canvas = SlideSceneBuilder.canvasSize(for: deck)
+        let size = APIServiceSnapshot.Size(width: Int(canvas.width), height: Int(canvas.height))
+        let colors = appModel.groupColors
+        let slides = SlideSceneBuilder.arrangedSlides(for: deck, arrangementId: deck.defaultArrangementId)
+        return APIServiceSnapshot.PresentationRef(
+            id: deck.id, name: deck.name, arrangementId: deck.defaultArrangementId,
+            arrangementName: deck.arrangements?.first { $0.id == deck.defaultArrangementId }?.name,
+            slides: slides.enumerated().map { index, slide in
+                let section = deck.sections?.first { $0.id == slide.sectionId }
+                let text = ConfidenceSceneBuilder.slideText(for: slide, in: deck).body
+                return APIServiceSnapshot.SlideRef(
+                    id: slide.id, index: index, label: slide.name.isEmpty ? nil : slide.name,
+                    group: section?.name, groupColorHex: section?.resolvedColorHex(paletteColors: colors),
+                    text: text.isEmpty ? nil : text, thumbnailChecksum: nil, size: size)
+            })
+    }
+
     /// A slide's picture for the web remote, as JPEG. Waits briefly while it renders the first time.
     func slideImage(presentationId: String, slideId: String, width: Int) async -> Data? {
         guard let deck = await libraryDeck(presentationId), let slide = deck.slides.first(where: { $0.id == slideId }) else { return nil }

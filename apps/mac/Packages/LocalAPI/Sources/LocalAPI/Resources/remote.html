@@ -2,550 +2,896 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#171717">
 <title>Remote</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%274%27 fill=%27%233d8bff%27/%3E%3Cpath d=%27M6 4l6 4-6 4z%27 fill=%27white%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%274%27 fill=%27%23f47a2a%27/%3E%3Cpath d=%27M6 4l6 4-6 4z%27 fill=%27white%27/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #111214; --panel: #1b1c20; --panel2: #24262b; --line: #2f3137; --text: #f2f2f4; --muted: #9a9ca5;
-    --accent: #3d8bff; --live: #e5484d; --ok: #30a46c; --warn: #f5a524; --radius: 10px;
-    --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+    --bg: #171717; --bar: #2c2c2e; --pill: #1c1c1e; --field: #232325; --raised: #2c2c2e; --line: rgba(255,255,255,.09);
+    --text: #f2f2f2; --dim: #8e8e93; --accent: #f47a2a; --accent2: #ff9a3c; --red: #ff453a; --tile: 170px;
+    --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
-  button { font: inherit; color: inherit; border: 0; background: var(--panel2); border-radius: var(--radius);
-    padding: 10px 14px; cursor: pointer; touch-action: manipulation; }
-  button:active { filter: brightness(1.25); }
-  button:disabled { opacity: .45; }
-  button.primary { background: var(--accent); color: #fff; font-weight: 600; }
-  button.danger { background: #3a1d20; color: #ff9b9e; }
-  input, textarea, select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 10px 12px; width: 100%; }
-  textarea { resize: vertical; min-height: 84px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+    font: 16px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+  input, textarea { font: inherit; color: var(--text); background: var(--field); border: 0; border-radius: 12px; padding: 12px 14px; width: 100%;
+    -webkit-user-select: text; user-select: text; outline: none; }
+  input::placeholder, textarea::placeholder { color: #6c6c70; }
+  svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  svg.f { fill: currentColor; stroke: none; }
   .hidden { display: none !important; }
-  .muted { color: var(--muted); }
-  .small { font-size: 13px; }
+  .dim { color: var(--dim); }
 
-  /* Pairing */
-  #pair { max-width: 380px; margin: 0 auto; padding: calc(40px + var(--safe-t)) 22px 22px; }
-  #pair h1 { font-size: 26px; margin: 0 0 6px; }
-  #pair label { display: block; margin: 18px 0 6px; color: var(--muted); font-size: 13px; }
-  #code { font-size: 30px; letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; }
-  #pair button { width: 100%; margin-top: 22px; padding: 14px; }
-  #pairError { color: #ff9b9e; margin-top: 12px; min-height: 1.4em; }
+  /* ---------- connect */
+  #pair { position: fixed; inset: 0; background:
+      radial-gradient(120% 60% at -10% -5%, rgba(222,98,24,.85), rgba(222,98,24,0) 55%),
+      radial-gradient(110% 55% at 110% 100%, rgba(214,92,24,.75), rgba(214,92,24,0) 55%), #1b1b1d;
+    display: flex; flex-direction: column; align-items: center; padding: calc(70px + var(--st)) 24px calc(24px + var(--sb)); overflow-y: auto; }
+  .brand { display: flex; align-items: center; gap: 16px; margin-top: 10vh; }
+  .brand .mark { width: 64px; height: 64px; border-radius: 16px; background: linear-gradient(135deg, #ff9a3c, #e2621c); display: grid; place-items: center; }
+  .brand .mark svg { width: 30px; height: 30px; }
+  .brand .word { font-size: 40px; line-height: .95; font-weight: 600; letter-spacing: -.02em; }
+  .card { margin-top: 12vh; width: 100%; max-width: 320px; background: rgba(36,36,38,.96); border-radius: 22px; overflow: hidden; text-align: center; }
+  .card .in { padding: 20px 18px 16px; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+  .card p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.35; color: #d6d6d8; }
+  #digits { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; cursor: text; }
+  #digits span { width: 52px; height: 58px; border-radius: 10px; background: #3a3a3c; display: grid; place-items: center; font-size: 28px; font-weight: 600; box-shadow: inset 0 0 0 2px transparent; }
+  #digits span.at { box-shadow: inset 0 0 0 2px var(--accent); }
+  #code { position: absolute; left: -9999px; opacity: 0; }
+  #deviceName { background: #3a3a3c; border-radius: 10px; padding: 10px 12px; text-align: center; font-size: 15px; }
+  #pairError { color: var(--red); font-size: 13px; min-height: 1.2em; margin-top: 8px; }
+  .card .btns { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid rgba(255,255,255,.1); }
+  .card .btns button { padding: 14px 0; font-size: 17px; }
+  .card .btns button + button { border-left: 1px solid rgba(255,255,255,.1); }
+  #pairCancel { color: var(--red); } #pairOK { color: var(--accent); font-weight: 600; }
+  .found { width: 100%; max-width: 420px; margin-top: auto; }
+  .found h3 { font-size: 15px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase; margin: 28px 4px 8px; color: #e6e6e6; }
+  .found .box { background: rgba(255,255,255,.08); border-radius: 14px; padding: 15px; text-align: center; color: #cfcfd2; }
+  .help { margin: 22px 0 0; color: var(--accent); display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 16px; }
+  .help svg { width: 20px; height: 20px; }
+  .foot { margin-top: 26px; font-size: 11.5px; color: #a3a3a8; text-align: center; }
 
-  /* App */
-  #app { display: flex; flex-direction: column; height: 100%; }
-  header { display: flex; align-items: center; gap: 10px; padding: calc(10px + var(--safe-t)) 14px 10px;
-    background: var(--panel); border-bottom: 1px solid var(--line); }
-  #dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); flex: none; }
-  #dot.live { background: var(--ok); }
-  #dot.down { background: var(--live); }
-  #serviceButton { flex: 1; min-width: 0; text-align: left; background: none; padding: 4px 0; font-weight: 600; font-size: 17px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #serviceButton::after { content: " ▾"; color: var(--muted); font-weight: 400; }
-  #menuButton { background: none; padding: 4px 8px; font-size: 20px; }
+  /* ---------- shell */
+  #app { position: fixed; inset: 0; }
+  .view { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+  .head { flex: none; position: relative; display: flex; align-items: center; justify-content: center; min-height: 62px; padding: calc(10px + var(--st)) 16px 6px; }
+  .head h1 { margin: 0; font-size: 19px; font-weight: 700; max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .head .left, .head .right { position: absolute; bottom: 6px; display: flex; gap: 8px; }
+  .head .left { left: 14px; } .head .right { right: 14px; }
+  .circle { width: 44px; height: 44px; border-radius: 50%; background: var(--bar); display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+  .capsule { height: 44px; border-radius: 22px; background: var(--bar); display: flex; align-items: center; padding: 0 6px; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+  .capsule button { width: 42px; height: 44px; display: grid; place-items: center; }
+  .circle svg, .capsule svg { width: 22px; height: 22px; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(100px + var(--sb)); }
+  .emptystate { height: 70%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; gap: 10px; }
+  .emptystate b { font-weight: 400; font-size: 20px; color: #a6a6ab; }
+  .emptystate span { font-size: 15px; color: #8e8e93; }
+  .spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #3a3a3c; border-top-color: #8e8e93; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
-  #livebar { padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); display: grid; gap: 4px; }
-  #livebar .row { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
-  #livebar .tag { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); width: 38px; }
-  #livebar .tag.on { color: var(--live); }
-  #liveText, #nextText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #liveExtras { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { font-size: 12px; background: var(--panel2); border-radius: 999px; padding: 3px 9px; display: inline-flex; gap: 6px; align-items: center; }
-  .chip button { padding: 0 2px; background: none; color: var(--muted); }
+  /* floating tab bar */
+  .tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--sb)); width: calc(100% - 28px); max-width: 560px; height: 66px;
+    border-radius: 33px; background: rgba(48,48,50,.94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 8px 28px rgba(0,0,0,.55); display: flex; padding: 5px; z-index: 5; }
+  .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 28px; font-size: 11px; font-weight: 500; color: #f2f2f2; }
+  .tabbar button svg { width: 25px; height: 25px; }
+  .tabbar button.on { background: #1b1b1c; color: var(--accent); }
 
-  nav { display: flex; gap: 4px; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; }
-  nav button { flex: 1; padding: 8px 10px; background: none; color: var(--muted); font-weight: 600; white-space: nowrap; }
-  nav button.on { background: var(--panel2); color: var(--text); }
+  /* presentation */
+  #presentation { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  #browse, #deckView { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  #deckView.hidden, #browse.hidden { display: none; }
+  .segwrap { display: flex; justify-content: center; padding: calc(10px + var(--st)) 16px 12px; background: #0f0f10; }
+  .seg { display: inline-flex; background: #232325; border-radius: 12px; padding: 3px; }
+  .seg button { min-width: 120px; padding: 7px 16px; border-radius: 10px; font-size: 15px; color: #e6e6e6; }
+  .seg button.on { background: #5c5c60; }
+  .searchwrap { background: #0f0f10; padding: 0 14px 14px; }
+  .search { position: relative; }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: #8e8e93; }
+  .search input { padding-left: 42px; background: #232325; }
+  .rows .row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 18px; text-align: left; }
+  .rows .row + .row, .rows .row + .group, .rows .group + .row { box-shadow: 0 -1px 0 var(--line); }
+  .rows .row .ic { width: 26px; display: grid; place-items: center; color: #c7c7cc; flex: none; }
+  .rows .row .ic svg { width: 21px; height: 21px; }
+  .rows .row .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; }
+  .rows .row .meta { color: var(--dim); font-size: 14px; flex: none; }
+  .rows .row .chev { color: #5a5a5f; }
+  .rows .row .chev svg { width: 16px; height: 16px; }
+  .rows .row.live .nm { color: var(--accent); }
+  .rows .group { padding: 18px 18px 6px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
+  .rows .row.svc { font-weight: 600; }
 
-  main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px 18px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr)); gap: 14px 10px; padding: 6px 12px 12px; }
+  .slide { display: block; width: 100%; text-align: left; }
+  .slide .frame { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+  .slide.live .frame { box-shadow: 0 0 0 3px var(--accent); }
+  .slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .slide .words { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 7%;
+    color: #fff; font-size: 11.5px; line-height: 1.25; white-space: pre-line; overflow: hidden; font-weight: 600; }
+  .slide .lab { display: flex; align-items: center; gap: 6px; height: 24px; margin-top: 5px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; background: #3a3a3c; color: #fff; }
+  .slide .lab .n { opacity: .8; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .slide .lab .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slide .txt { display: none; }
+  #grid.list { grid-template-columns: 1fr; gap: 0; padding: 0; }
+  #grid.list .slide { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; box-shadow: 0 1px 0 var(--line); }
+  #grid.list .slide .frame { display: none; }
+  #grid.list .slide .lab { margin: 0; min-width: 104px; flex: none; }
+  #grid.list .slide .txt { display: block; flex: 1; white-space: pre-line; font-size: 15.5px; line-height: 1.35; }
+  #grid.list .slide.live .txt { color: var(--accent); }
+  .mediacard { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 20px; }
+  .mediacard button { width: 84px; height: 84px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; color: #fff; }
+  .mediacard button svg { width: 34px; height: 34px; }
+  #eraser { position: fixed; right: 18px; bottom: calc(88px + var(--sb)); width: 58px; height: 58px; border-radius: 50%; background: var(--bar);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 6px 20px rgba(0,0,0,.55); display: grid; place-items: center; z-index: 4; }
+  #eraser.on { background: var(--accent); color: #fff; }
+  @media (min-width: 820px) {
+    #presentation.split { flex-direction: row; }
+    #presentation.split > .col { width: 340px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #000; }
+    #presentation.split > .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    :root { --tile: 210px; }
+  }
 
-  /* Service */
-  .item { margin-bottom: 8px; background: var(--panel); border-radius: var(--radius); overflow: hidden; }
-  .itemHead { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; padding: 12px 12px; border-radius: 0; }
-  .itemHead .swatch { width: 4px; align-self: stretch; border-radius: 2px; background: var(--line); flex: none; }
-  .itemHead .name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .itemHead .meta { color: var(--muted); font-size: 13px; flex: none; }
-  .itemHead.liveItem .name::before { content: "● "; color: var(--live); }
-  .header { margin: 16px 4px 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 0 10px 12px; }
-  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
-  .tile { position: relative; padding: 0; background: #000; border-radius: 8px; overflow: hidden; text-align: left; outline: 2px solid transparent; }
-  .tile.live { outline: 3px solid var(--live); }
-  .tile .pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #000; }
-  .tile .words { position: absolute; inset: 0 0 26px 0; display: flex; align-items: center; justify-content: center; text-align: center;
-    padding: 8px; font-size: 12px; line-height: 1.25; color: #ddd; white-space: pre-line; overflow: hidden; }
-  .tile .label { display: flex; gap: 6px; align-items: center; height: 26px; padding: 0 8px; background: var(--panel2); font-size: 12px; }
-  .tile .label .n { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .tile .label .g { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-  .tile .bar { position: absolute; left: 0; right: 0; bottom: 26px; height: 3px; }
-  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+  /* remote */
+  #remoteBody { display: flex; flex-direction: column; gap: 16px; padding: 4px 16px calc(100px + var(--sb)); }
+  .lbl { margin-top: 4px; font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--dim); margin: 0 2px 8px; }
+  .bigframe { position: relative; display: block; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+  .bigframe.cur { box-shadow: 0 0 0 3px var(--accent); }
+  .bigframe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .bigframe .words { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 7%; font-size: 17px; font-weight: 600; white-space: pre-line; color: #fff; }
+  .arrows { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+  .arrows button { height: 64px; border-radius: 32px; background: var(--bar); display: grid; place-items: center; }
+  .arrows button.go { background: var(--accent); color: #fff; }
+  .arrows svg { width: 28px; height: 28px; }
+  @media (min-width: 820px) { #remoteBody .pair2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: end; } }
 
-  /* Messages, timers, stage */
-  .card { background: var(--panel); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
-  .card h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .seg { display: flex; gap: 6px; margin: 10px 0; }
-  .seg button { flex: 1; padding: 8px; color: var(--muted); }
-  .seg button.on { background: var(--accent); color: #fff; }
-  .actions { display: flex; gap: 8px; margin-top: 10px; }
-  .actions button { flex: 1; }
-  .timer { display: flex; align-items: center; gap: 10px; }
-  .timer .tn { flex: 1; min-width: 0; }
-  .timer .tn div:first-child { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .timer .digits { font-size: 26px; font-variant-numeric: tabular-nums; font-weight: 600; min-width: 92px; text-align: right; }
-  .timer .digits.over { color: var(--live); }
-  .timer button { padding: 10px 12px; }
-  #stage { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
-  #stageClock { font-size: 22px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-  #stageNow { font-size: clamp(22px, 6vw, 44px); font-weight: 600; white-space: pre-line; line-height: 1.2; }
-  #stageNext { font-size: clamp(16px, 4vw, 28px); color: var(--muted); white-space: pre-line; }
-  #stageTimer { font-size: clamp(40px, 14vw, 110px); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+  /* lists: timers, combos, more */
+  .cell { display: flex; align-items: center; gap: 12px; padding: 14px 18px; box-shadow: 0 1px 0 var(--line); }
+  .cell .nm { flex: 1; min-width: 0; }
+  .cell .nm div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; }
+  .cell .sub { font-size: 13px; color: var(--dim); }
+  .clock { font-size: 30px; font-weight: 300; font-variant-numeric: tabular-nums; min-width: 98px; text-align: right; }
+  .clock.over { color: var(--red); }
+  .rnd { width: 44px; height: 44px; border-radius: 50%; background: var(--bar); display: grid; place-items: center; flex: none; }
+  .rnd.on { background: var(--accent); color: #fff; }
+  .rnd svg { width: 19px; height: 19px; }
+  .combos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 6px 16px; }
+  .combos button { min-height: 86px; border-radius: 16px; background: var(--bar); padding: 14px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; font-weight: 600; }
+  .combos button .m { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+  .combos button:active { background: #3a3a3c; }
+  .morelist .row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px 18px; text-align: left; font-size: 17px; }
+  .morelist .row svg.i { width: 26px; height: 26px; color: #fff; }
+  .morelist .row .nm { flex: 1; }
+  .morelist .row .chev svg { width: 16px; height: 16px; color: #8e8e93; }
+  .morelist .row + .row { box-shadow: 0 -1px 0 var(--line); }
+  .compose { padding: 6px 16px 16px; }
+  .compose textarea { min-height: 84px; resize: vertical; }
+  .pills { display: flex; gap: 6px; margin-top: 10px; background: #232325; border-radius: 12px; padding: 3px; }
+  .pills button { flex: 1; padding: 8px 0; border-radius: 10px; font-size: 14.5px; color: #d6d6d8; }
+  .pills button.on { background: #5c5c60; color: #fff; }
+  .wide { display: block; width: 100%; padding: 14px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 600; margin-top: 12px; font-size: 16px; }
+  .wide.grey { background: var(--bar); }
+  .wide.red { background: rgba(255,69,58,.16); color: var(--red); }
+  .section { padding: 22px 18px 8px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
+  .showing { color: var(--accent); font-size: 13px; }
+  .stage { display: flex; flex-direction: column; gap: 14px; padding: 6px 18px; }
+  .stage .clockline { text-align: right; color: var(--dim); font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stage .now { font-size: clamp(24px, 6.5vw, 46px); font-weight: 700; white-space: pre-line; line-height: 1.18; }
+  .stage .next { font-size: clamp(17px, 4.2vw, 28px); color: var(--dim); white-space: pre-line; }
+  .stage .timer { font-size: clamp(44px, 15vw, 120px); font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; color: var(--accent); }
+  .transport { display: flex; justify-content: center; gap: 18px; padding: 10px 0 4px; }
+  .transport button { width: 58px; height: 58px; border-radius: 50%; background: var(--bar); display: grid; place-items: center; }
+  .transport button.go { background: var(--accent); color: #fff; width: 66px; height: 66px; }
+  .setrow { display: flex; align-items: center; gap: 12px; padding: 14px 18px; box-shadow: 0 1px 0 var(--line); }
+  .setrow .nm { flex: 1; }
+  .switch { width: 51px; height: 31px; border-radius: 16px; background: #3a3a3c; position: relative; flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: left .2s; }
+  .switch.on { background: var(--accent); } .switch.on::after { left: 22px; }
+  input[type=range] { padding: 0; background: none; accent-color: var(--accent); }
 
-  /* Transport */
-  footer { display: grid; grid-template-columns: 1fr 0.8fr 1.4fr; gap: 8px; padding: 10px 12px calc(10px + var(--safe-b));
-    background: var(--panel); border-top: 1px solid var(--line); }
-  footer button { padding: 18px 8px; font-size: 18px; font-weight: 600; }
-  #next { background: var(--accent); color: #fff; }
-
-  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; z-index: 10; }
-  .sheet > div { width: 100%; max-height: 80%; overflow-y: auto; background: var(--panel); border-radius: 16px 16px 0 0;
-    padding: 16px 14px calc(16px + var(--safe-b)); }
-  .sheet h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 600; }
-  .sheet .list button { display: block; width: 100%; text-align: left; margin-bottom: 6px; }
-  .sheet .list button.on { outline: 2px solid var(--accent); }
-  .sheet .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .sheet .grid button { padding: 16px 8px; }
-  #toast { position: fixed; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); background: #3a1d20; color: #ffd0d2;
-    padding: 10px 14px; border-radius: 10px; font-size: 14px; max-width: 90%; z-index: 20; }
+  /* sheets */
+  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet .panel { width: 100%; max-width: 520px; max-height: 80%; overflow-y: auto; background: #232325; border-radius: 22px 22px 0 0; padding: 10px 16px calc(18px + var(--sb)); }
+  .sheet .grab { width: 38px; height: 5px; border-radius: 3px; background: #48484a; margin: 0 auto 12px; }
+  .sheet h2 { margin: 0 2px 14px; font-size: 17px; font-weight: 600; text-align: center; }
+  .clears { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .clears button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 6px; border-radius: 16px; background: #2f2f31; font-size: 13px; }
+  .clears button.on { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .clears .all { grid-column: 1 / -1; flex-direction: row; justify-content: center; background: var(--accent); color: #fff; font-weight: 600; font-size: 16px; padding: 16px; }
+  .menu .item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 4px; text-align: left; font-size: 16px; }
+  .menu .item + .item { box-shadow: 0 -1px 0 var(--line); }
+  .menu .item svg { width: 21px; height: 21px; color: #c7c7cc; }
+  .menu .item .r { margin-left: auto; color: var(--dim); }
+  #toast { position: fixed; left: 50%; top: calc(14px + var(--st)); transform: translateX(-50%); background: #3a1a18; color: #ffb4ad;
+    padding: 10px 16px; border-radius: 14px; font-size: 14px; max-width: 90%; z-index: 20; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  .demo-badge { position: fixed; top: calc(4px + var(--st)); left: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--accent); background: rgba(244,122,42,.15); padding: 3px 9px; border-radius: 10px; z-index: 6; pointer-events: none; }
 </style>
 </head>
 <body>
 
+<!-- connect -->
 <section id="pair" class="hidden">
-  <h1>Remote</h1>
-  <p class="muted" id="pairHost">Connect this device to run the show.</p>
-  <label for="deviceName">This device's name</label>
-  <input id="deviceName" autocomplete="off" maxlength="40">
-  <label for="code">Code shown on the Mac (Settings › API › Web remote)</label>
-  <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000">
-  <button id="pairButton" class="primary">Connect</button>
-  <div id="pairError"></div>
-</section>
-
-<section id="app" class="hidden">
-  <header>
-    <span id="dot" title="Connecting"></span>
-    <button id="serviceButton">Remote</button>
-    <button id="menuButton" aria-label="More">⋯</button>
-  </header>
-  <div id="livebar">
-    <div class="row"><span class="tag" id="liveTag">Live</span><span id="liveText" class="muted">Nothing on screen</span></div>
-    <div class="row"><span class="tag">Next</span><span id="nextText" class="muted">—</span></div>
-    <div id="liveExtras"></div>
+  <div class="brand">
+    <div class="mark"><svg class="f" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></div>
+    <div class="word">Slides<br>Remote</div>
   </div>
-  <nav>
-    <button data-tab="service" class="on">Service</button>
-    <button data-tab="messages">Messages</button>
-    <button data-tab="timers">Timers</button>
-    <button data-tab="stage">Stage</button>
-  </nav>
-  <main>
-    <div id="tab-service"></div>
-    <div id="tab-messages" class="hidden">
-      <div class="card">
-        <h3>Message</h3>
-        <textarea id="message" placeholder="Parking lot lights are on"></textarea>
-        <div class="seg" id="target">
-          <button data-v="confidence" class="on">Stage</button>
-          <button data-v="audience">Audience</button>
-          <button data-v="both">Both</button>
-        </div>
-        <div class="actions">
-          <button id="sendMessage" class="primary">Show</button>
-          <button id="hideMessage">Hide</button>
-        </div>
-        <p class="small muted" id="messageNow"></p>
-      </div>
+  <div class="card">
+    <div class="in">
+      <h2 id="pairTitle">Connect</h2>
+      <p id="pairHost">Enter the code shown on the Mac to connect.</p>
+      <div id="digits"><span></span><span></span><span></span><span></span></div>
+      <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="Code">
+      <input id="deviceName" maxlength="40" aria-label="This device's name" placeholder="This device's name">
+      <div id="pairError"></div>
     </div>
-    <div id="tab-timers" class="hidden"></div>
-    <div id="tab-stage" class="hidden">
-      <div id="stage">
-        <div id="stageClock"></div>
-        <div id="stageNow"></div>
-        <div id="stageNext"></div>
-        <div id="stageTimer"></div>
-      </div>
-    </div>
-  </main>
-  <footer>
-    <button id="prev" aria-label="Back">◀︎ Back</button>
-    <button id="clear">Clear</button>
-    <button id="next" aria-label="Next">Next ▶︎</button>
-  </footer>
+    <div class="btns"><button id="pairCancel">Cancel</button><button id="pairOK">OK</button></div>
+  </div>
+  <div class="found">
+    <h3>Connecting to</h3>
+    <div class="box" id="foundBox">—</div>
+  </div>
+  <button class="help" id="helpBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Where's the code?</button>
+  <div class="foot">Slides Remote · runs on the Mac you're connecting to</div>
 </section>
 
-<div id="sheet" class="sheet hidden"><div id="sheetBody"></div></div>
+<!-- app -->
+<section id="app" class="hidden">
+  <!-- Presentation -->
+  <div class="view" id="v-presentation">
+    <div id="presentation">
+      <div class="col" id="browse">
+        <div class="segwrap"><div class="seg" id="source"><button data-v="library">Libraries</button><button data-v="service" class="on">Playlists</button></div></div>
+        <div class="searchwrap"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="search" placeholder="Search" type="search"></div></div>
+        <div class="body rows" id="browseList"></div>
+      </div>
+      <div class="main hidden" id="deckView">
+        <div class="head">
+          <div class="left"><button class="circle" id="deckBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+          <h1 id="deckTitle"></h1>
+          <div class="right"><button class="circle" id="deckMore" aria-label="Options"><svg class="f" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+        </div>
+        <div class="body" id="deckBody"><div id="grid"></div></div>
+      </div>
+    </div>
+    <button id="eraser" aria-label="Clear"><svg viewBox="0 0 24 24"><path d="M7 21h10"/><path d="M4.5 15.5l9-9 6 6-7 7H8.5z"/><path d="M9 11l6 6"/></svg></button>
+  </div>
+
+  <!-- Remote -->
+  <div class="view hidden" id="v-remote">
+    <div class="head">
+      <h1></h1>
+      <div class="right"><div class="capsule">
+        <button id="remoteSlides" aria-label="Show slides"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="14" height="11" rx="2"/><path d="M4 15V6a2 2 0 0 1 2-2h11"/></svg></button>
+        <button id="remoteMore" aria-label="Options"><svg class="f" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      </div></div>
+    </div>
+    <div class="body" id="remoteBody"></div>
+  </div>
+
+  <!-- Timers -->
+  <div class="view hidden" id="v-timers">
+    <div class="head"><h1>Timers</h1>
+      <div class="right"><button class="circle" id="timersMenu" aria-label="Options"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6" fill="currentColor"/><circle cx="4.5" cy="12" r=".6" fill="currentColor"/><circle cx="4.5" cy="18" r=".6" fill="currentColor"/></svg></button></div></div>
+    <div class="body" id="timersBody"></div>
+  </div>
+
+  <!-- Combos (macros) -->
+  <div class="view hidden" id="v-combos">
+    <div class="head"><h1>Combos</h1>
+      <div class="right"><button class="circle" id="combosMore" aria-label="Reload"><svg class="f" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div></div>
+    <div class="body" id="combosBody"></div>
+  </div>
+
+  <!-- More -->
+  <div class="view hidden" id="v-more">
+    <div class="head"><div class="left hidden" id="moreBackWrap"><button class="circle" id="moreBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div><h1 id="moreTitle">More</h1></div>
+    <div class="body" id="moreBody"></div>
+  </div>
+
+  <nav class="tabbar">
+    <button data-tab="presentation" class="on"><svg class="f" viewBox="0 0 24 24"><path d="M3 6.5l5 1.2v8.6l-5 1.2z"/><path d="M10 7.2L21 4.5v15L10 16.8v-3.1l5.5 1V9.3L10 10.3z"/></svg>Presentation</button>
+    <button data-tab="remote"><svg class="f" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Remote</button>
+    <button data-tab="timers"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 1-6 2.5"/><path d="M12 12L8.5 8.5"/></svg>Timers</button>
+    <button data-tab="combos"><svg viewBox="0 0 24 24"><path d="M7 4H4.5v16H7M17 4h2.5v16H17"/><path d="M8.5 15.5v-7l3.5 4 3.5-4v7"/></svg>Combos</button>
+    <button data-tab="more"><svg class="f" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+  </nav>
+</section>
+
+<div id="sheet" class="sheet hidden"><div class="panel"><div class="grab"></div><div id="sheetBody"></div></div></div>
 <div id="toast" class="hidden"></div>
 
 <script>
 "use strict";
 (() => {
+  const DEMO = /[?&]demo\b/.test(location.search);
   const $ = (id) => document.getElementById(id);
   const store = {
-    get: (k) => { try { return localStorage.getItem("remote." + k); } catch { return null; } },
-    set: (k, v) => { try { v == null ? localStorage.removeItem("remote." + k) : localStorage.setItem("remote." + k, v); } catch {} },
+    get: (k) => { try { return localStorage.getItem("remote." + (DEMO ? "demo." : "") + k); } catch { return null; } },
+    set: (k, v) => { try { const key = "remote." + (DEMO ? "demo." : "") + k; v == null ? localStorage.removeItem(key) : localStorage.setItem(key, v); } catch {} },
   };
-  const state = { token: store.get("token"), show: null, service: null, timers: [], open: null, tab: "service", ws: null, wsAlive: false, retry: 0, target: "confidence" };
+  const S = {
+    token: store.get("token"), show: {}, service: null, library: null, deck: null, timers: [], presets: null, combos: null, overlays: null, playlists: null, audio: null,
+    source: store.get("source") || "service", open: null, tab: "presentation", morePage: null, ws: null, retry: 0, target: "confidence",
+    tile: Number(store.get("tile")) || 0, list: store.get("list") === "1", follow: store.get("follow") !== "0", query: "",
+  };
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const hex = (h) => { const m = /^#?([0-9a-f]{6})/i.exec(h || ""); return m ? "#" + m[1] : null; };
+  const I = {
+    play: '<svg class="f" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>',
+    pause: '<svg class="f" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/></svg>',
+    reset: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg>',
+    doc: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+    film: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>',
+    note: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+    list: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+    slides: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 20h8"/></svg>',
+    send: '<svg class="f" viewBox="0 0 24 24"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/></svg>',
+    layers: '<svg class="f" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3.8 12.4L12 17l8.2-4.6L21 13l-9 5-9-5z"/><path d="M3.8 16.4L12 21l8.2-4.6L21 17l-9 5-9-5z" opacity=".8"/></svg>',
+    stage: '<svg class="f" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5"/><path d="M6 8.5h12v3H13.6V21h-3.2v-9.5H6z"/></svg>',
+    gear: '<svg class="f" viewBox="0 0 24 24"><path d="M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" fill-rule="evenodd"/></svg>',
+    music: '<svg class="f" viewBox="0 0 24 24"><path d="M9 17.5V6.2l11-2.7v11.8a3 3 0 1 1-2-2.8V7.6l-7 1.7v8.2a3 3 0 1 1-2-2.8z"/></svg>',
+    chev: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    prev: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    next: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    skipb: '<svg class="f" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
+    skipf: '<svg class="f" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
+    stop: '<svg class="f" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    cam: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>',
+    msg: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    grid: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg>',
+    follow: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+  };
 
-  // ---------- network
+  // ================= demo (no Mac): an in-page stand-in for the API =================
+  const Demo = (() => {
+    if (!DEMO) return null;
+    const mk = (id, g, c, t) => ({ id, group: g, groupColorHex: c, text: t });
+    const decks = {
+      p1: { id: "p1", name: "Amazing Grace (My Chains Are Gone)", slides: [
+        mk("a1", "Verse 1", "#2E6BFF", "Amazing grace how sweet the sound\nThat saved a wretch like me"),
+        mk("a2", "Verse 1", "#2E6BFF", "I once was lost but now am found\nWas blind but now I see"),
+        mk("a3", "Verse 2", "#2E6BFF", "'Twas grace that taught my heart to fear\nAnd grace my fears relieved"),
+        mk("a4", "Chorus", "#E5484D", "My chains are gone\nI've been set free"),
+        mk("a5", "Chorus", "#E5484D", "My God my Savior has ransomed me"),
+        mk("a6", "Chorus", "#E5484D", "And like a flood His mercy reigns\nUnending love, amazing grace"),
+        mk("a7", "Bridge", "#F5A524", "The earth shall soon dissolve like snow\nThe sun forbear to shine"),
+        mk("a8", "Ending", "#8E8E93", "")] },
+      p2: { id: "p2", name: "Goodness of God", slides: [
+        mk("g1", "Verse 1", "#2E6BFF", "I love You Lord\nOh Your mercy never fails me"),
+        mk("g2", "Verse 1", "#2E6BFF", "All my days\nI've been held in Your hands"),
+        mk("g3", "Chorus", "#E5484D", "All my life You have been faithful"),
+        mk("g4", "Chorus", "#E5484D", "All my life You have been so, so good"),
+        mk("g5", "Chorus", "#E5484D", "With every breath that I am able\nI will sing of the goodness of God")] },
+      p3: { id: "p3", name: "Announcements", slides: [
+        { id: "n1", label: "Welcome", text: "Welcome Home" }, { id: "n2", label: "Youth", text: "Youth Night\nFriday · 7 PM" },
+        { id: "n3", label: "Baptisms", text: "Baptism Sunday\nSign up at the Info desk" }, { id: "n4", label: "Give", text: "Give at\nthecoolchurch.com/give" }] },
+    };
+    for (const d of Object.values(decks)) d.slides.forEach((s, i) => { s.index = i; });
+    const svc = { service: { id: "s1", name: "Sunday 10 AM" }, items: [
+      { id: "h1", kind: "header", name: "Pre-service" },
+      { id: "i0", kind: "media", name: "Countdown Loop", media: { id: "m1", name: "Countdown Loop" } },
+      { id: "i1", kind: "presentation", name: "Announcements", presentation: decks.p3 },
+      { id: "h2", kind: "header", name: "Worship" },
+      { id: "i2", kind: "presentation", name: "Goodness of God", colorHex: "#2E6BFF", presentation: decks.p2 },
+      { id: "i3", kind: "presentation", name: "Amazing Grace (My Chains Are Gone)", colorHex: "#2E6BFF", presentation: decks.p1 },
+      { id: "h3", kind: "header", name: "Message" },
+      { id: "i4", kind: "presentation", name: "Sermon Notes", presentation: { id: "p4", name: "Sermon Notes", slides: [{ id: "s1", index: 0, label: "Title", text: "Out Loud\nWeek 3" }, { id: "s2", index: 1, label: "Point 1", text: "Faith that speaks" }] } },
+    ] };
+    const now = () => new Date().toISOString();
+    const state = {
+      show: { liveSlide: null, mediaLayers: {}, overlays: [], currentServiceId: "s1", service: svc.service, nextSlide: {} },
+      timers: [
+        { id: "t1", name: "Service Countdown", mode: "countdown", running: true, runningSince: now(), bankedSeconds: 0, durationSeconds: 300, displaySeconds: 300 },
+        { id: "t2", name: "Sermon", mode: "countUp", running: false, bankedSeconds: 0, displaySeconds: 0 },
+        { id: "t3", name: "Walk-in", mode: "countdownToTime", running: true, targetTime: new Date(Date.now() + 22 * 60000).toISOString(), displaySeconds: 0 },
+      ],
+    };
+    let listener = () => {};
+    const emit = (topic) => listener(topic, topic === "show" ? state.show : state.timers);
+    const fire = (itemId, occ) => {
+      const it = svc.items.find((i) => i.id === itemId); const d = it.presentation; const s = d.slides[occ]; if (!s) return;
+      const n = d.slides[occ + 1];
+      state.show.liveSlide = { presentationId: d.id, slideId: s.id, serviceItemId: itemId, occurrence: occ, text: s.text, presentationName: d.name, slideName: s.label };
+      state.show.nextSlide = n ? { presentationId: d.id, slideId: n.id, text: n.text } : {};
+    };
+    const fireDeck = (pid, sid) => {
+      const d = decks[pid]; const i = d.slides.findIndex((s) => s.id === sid); const s = d.slides[i], n = d.slides[i + 1];
+      state.show.liveSlide = { presentationId: pid, slideId: sid, text: s.text, presentationName: d.name };
+      state.show.nextSlide = n ? { presentationId: pid, slideId: n.id, text: n.text } : {};
+    };
+    async function call(method, path, body) {
+      await new Promise((r) => setTimeout(r, 60));
+      const p = path.split("?")[0];
+      if (method === "GET") {
+        if (p === "/v1/status") return state.show;
+        if (p === "/v1/timers") return state.timers;
+        if (p === "/v1/service") return svc;
+        if (p === "/v1/library/services") return [{ id: "s1", name: "Sunday 10 AM" }, { id: "s2", name: "Wednesday Night" }];
+        if (p === "/v1/library/presentations") return Object.values(decks).map((d) => ({ id: d.id, name: d.name }));
+        if (p.startsWith("/v1/presentation/")) return decks[decodeURIComponent(p.split("/")[3])];
+        if (p === "/v1/library/alert-presets") return [{ id: "ap1", name: "Car lights on" }, { id: "ap2", name: "Nursery: parent needed" }, { id: "ap3", name: "Please silence phones" }];
+        if (p === "/v1/library/action-combos") return [{ id: "c1", name: "Walk-in" }, { id: "c2", name: "Worship Start" }, { id: "c3", name: "Message" }, { id: "c4", name: "Baptism" }, { id: "c5", name: "Dismissal" }];
+        if (p === "/v1/library/overlays") return [{ id: "o1", name: "Lower Third: Pastor" }, { id: "o2", name: "Logo Bug" }, { id: "o3", name: "Scripture Bar" }];
+        if (p === "/v1/library/playlists") return [{ id: "pl1", name: "Walk-in Mix" }, { id: "pl2", name: "Communion" }, { id: "pl3", name: "Post-service" }];
+        if (p === "/v1/audio") return state.audio || { buses: [] };
+        return null;
+      }
+      if (p === "/v1/show/slide") { body.serviceItemId ? fire(body.serviceItemId, body.occurrence) : fireDeck(body.presentationId, body.slideId); }
+      else if (p === "/v1/show/advance") {
+        const l = state.show.liveSlide;
+        if (l && l.serviceItemId) fire(l.serviceItemId, Math.max(0, l.occurrence + body.steps));
+        else if (!l) fire("i3", 0);
+      }
+      else if (p === "/v1/show/clear") { if (body.function === "slides") { state.show.liveSlide = null; state.show.nextSlide = {}; } if (body.function === "alerts") delete state.show.alert; if (body.function === "media") state.show.mediaLayers = {}; if (body.function === "overlays") state.show.overlays = []; }
+      else if (p === "/v1/show/clear-all") { state.show.liveSlide = null; state.show.nextSlide = {}; delete state.show.alert; state.show.mediaLayers = {}; state.show.overlays = []; }
+      else if (p === "/v1/alerts/fire") state.show.alert = { id: body.presetId || "custom", message: body.message || { ap1: "Car with lights on: ABC123", ap2: "Parent of #42 to the nursery", ap3: "Please silence your phones" }[body.presetId] };
+      else if (p === "/v1/alerts/dismiss") delete state.show.alert;
+      else if (p.startsWith("/v1/media/")) state.show.mediaLayers = { media: { mediaId: "m1", mediaName: "Countdown Loop" } };
+      else if (p.startsWith("/v1/overlays/")) { const id = p.split("/")[3]; state.show.overlays = p.endsWith("dismiss") ? state.show.overlays.filter((o) => o.id !== id) : [...state.show.overlays.filter((o) => o.id !== id), { id, name: { o1: "Lower Third: Pastor", o2: "Logo Bug", o3: "Scripture Bar" }[id] }]; }
+      else if (p.startsWith("/v1/timers/")) {
+        const [, , , id, a] = p.split("/"); const t = state.timers.find((x) => x.id === id);
+        if (a === "play" && !t.running) { t.running = true; t.runningSince = now(); }
+        if (a === "pause" && t.running) { t.bankedSeconds = (t.bankedSeconds || 0) + (Date.now() - Date.parse(t.runningSince)) / 1000; t.running = false; }
+        if (a === "reset") { t.running = false; t.bankedSeconds = 0; }
+        emit("timers"); return { ok: true };
+      }
+      else if (p.startsWith("/v1/audio/playlists/")) state.audio = { buses: [{ playing: true, title: { pl1: "Walk-in Mix", pl2: "Communion", pl3: "Post-service" }[p.split("/")[4]] }] };
+      else if (p === "/v1/audio/stop") state.audio = { buses: [] };
+      else if (p === "/v1/audio/transport") { if (state.audio && state.audio.buses[0]) state.audio.buses[0].playing = !state.audio.buses[0].playing; }
+      emit("show");
+      return { ok: true };
+    }
+    return { call, listen: (fn) => { listener = fn; }, image: (pid, sid) => {
+      const d = decks[pid] || (svc.items.find((i) => i.presentation && i.presentation.id === pid) || {}).presentation;
+      const s = d && d.slides.find((x) => x.id === sid);
+      return s;
+    } };
+  })();
+
+  // ================= network =================
   async function api(method, path, body) {
-    const res = await fetch(path, {
-      method, headers: { "Authorization": "Bearer " + state.token, ...(body ? { "Content-Type": "application/json" } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    if (DEMO) return Demo.call(method, path, body);
+    const res = await fetch(path, { method, headers: { Authorization: "Bearer " + S.token, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined });
     if (res.status === 401) { unpaired(); throw new Error("This device isn't paired any more."); }
     const text = await res.text();
-    const data = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
-    if (!res.ok) throw new Error((data && data.message) || ("The Mac answered " + res.status + "."));
+    let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+    if (!res.ok) throw new Error((data && data.message) || "The Mac answered " + res.status + ".");
     return data;
   }
-  const act = (method, path, body) => api(method, path, body).catch((e) => toast(e.message));
+  const act = (m, p, b) => api(m, p, b).catch((e) => toast(e.message));
 
   function connect() {
-    if (state.ws) { try { state.ws.close(); } catch {} }
-    const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(proto + "//" + location.host + "/v1/ws?token=" + encodeURIComponent(state.token));
-    state.ws = ws;
-    setDot("connecting");
-    ws.onopen = () => { state.retry = 0; };
+    if (DEMO) { Demo.listen((topic, data) => { if (topic === "show") onShow(JSON.parse(JSON.stringify(data))); else { S.timers = JSON.parse(JSON.stringify(data)); if (S.tab === "timers") renderTimers(); } }); refresh(); return; }
+    if (S.ws) { const old = S.ws; S.ws = null; try { old.close(); } catch {} }
+    const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/v1/ws?token=" + encodeURIComponent(S.token));
+    S.ws = ws;
     ws.onmessage = (m) => {
       let f; try { f = JSON.parse(m.data); } catch { return; }
-      if (f.type === "hello") {
-        state.wsAlive = true; setDot("live");
-        ws.send(JSON.stringify({ type: "subscribe", topics: ["show", "timers", "library"] }));
-        refresh();
-      } else if (f.type === "event") {
+      if (f.type === "hello") { S.retry = 0; ws.send(JSON.stringify({ type: "subscribe", topics: ["show", "timers", "library", "audio"] })); refresh(); }
+      else if (f.type === "event") {
         if (f.topic === "show") onShow(f.data);
-        else if (f.topic === "timers") { state.timers = Array.isArray(f.data) ? f.data : []; renderTimers(); }
-        else if (f.topic === "library") scheduleServiceReload();
+        else if (f.topic === "timers") { S.timers = Array.isArray(f.data) ? f.data : []; if (S.tab === "timers") renderTimers(); }
+        else if (f.topic === "audio") { S.audio = f.data; if (S.morePage === "audio") renderMore(); }
+        else if (f.topic === "library") { clearTimeout(S.libT); S.libT = setTimeout(() => { loadService(); S.library = null; S.combos = null; S.overlays = null; S.playlists = null; S.presets = null; if (S.source === "library") loadLibrary(); }, 700); }
       }
     };
     ws.onclose = () => {
-      if (state.ws !== ws) return;
-      state.wsAlive = false; setDot("down");
-      if (!state.token) return;
-      // A closed socket right after opening usually means the key was forgotten on the Mac.
-      fetch("/v1/status", { headers: { Authorization: "Bearer " + state.token } }).then((r) => { if (r.status === 401) unpaired(); }).catch(() => {});
-      const wait = Math.min(8000, 500 * Math.pow(2, state.retry++));
-      setTimeout(() => { if (state.token && state.ws === ws) connect(); }, wait);
+      if (S.ws !== ws || !S.token) return;
+      toast("Reconnecting to the Mac…");
+      fetch("/v1/status", { headers: { Authorization: "Bearer " + S.token } }).then((r) => { if (r.status === 401) unpaired(); }).catch(() => {});
+      setTimeout(() => { if (S.token && S.ws === ws) connect(); }, Math.min(8000, 500 * 2 ** S.retry++));
     };
   }
-  setInterval(() => { if (state.ws && state.ws.readyState === 1) state.ws.send('{"type":"ping"}'); }, 2000);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && state.token && (!state.ws || state.ws.readyState > 1)) connect();
-  });
+  setInterval(() => { if (S.ws && S.ws.readyState === 1) S.ws.send('{"type":"ping"}'); }, 2000);
+  document.addEventListener("visibilitychange", () => { if (!DEMO && document.visibilityState === "visible" && S.token && (!S.ws || S.ws.readyState > 1)) connect(); });
 
   async function refresh() {
-    try {
-      const [show, timers] = await Promise.all([api("GET", "/v1/status"), api("GET", "/v1/timers")]);
-      state.timers = timers || [];
-      onShow(show, true);
-      renderTimers();
-    } catch (e) { toast(e.message); }
-    loadService();
+    try { const [show, timers] = await Promise.all([api("GET", "/v1/status"), api("GET", "/v1/timers")]); S.timers = timers || []; onShow(show, true); }
+    catch (e) { toast(e.message); }
+    await loadService();
+    if (S.source === "library") loadLibrary();
+    if (S.tab === "timers") renderTimers();
   }
-
-  let serviceTimer = null;
-  function scheduleServiceReload() { clearTimeout(serviceTimer); serviceTimer = setTimeout(loadService, 600); }
   async function loadService() {
-    try { state.service = await api("GET", "/v1/service"); }
-    catch { state.service = null; }
-    renderService();
+    try { S.service = await api("GET", "/v1/service"); } catch { S.service = null; }
+    renderBrowse(); if (S.open) renderDeck();
+  }
+  async function loadLibrary() {
+    try { S.library = (await api("GET", "/v1/library/presentations")) || []; } catch (e) { S.library = []; toast(e.message); }
+    S.library.sort((a, b) => a.name.localeCompare(b.name));
+    renderBrowse();
   }
 
-  // ---------- show state
+  // ================= live state =================
   function onShow(show, first) {
-    const before = state.show;
-    state.show = show || {};
-    if (!first && before && before.currentServiceId !== state.show.currentServiceId) loadService();
-    renderLive();
-    markLive();
+    const was = S.show || {};
+    S.show = show || {};
+    if (!first && was.currentServiceId !== S.show.currentServiceId) { S.open = null; closeDeck(); loadService(); }
+    if (S.follow) {
+      const item = S.show.liveSlide && S.show.liveSlide.serviceItemId;
+      if (item && S.open && S.open.item && item !== S.open.item && S.service && S.service.items.some((i) => i.id === item)) { openItem(item); }
+    }
+    markLive(); renderBrowseLive(); renderRemote(); renderEraser();
+    if (S.tab === "more") renderMoreLive();
   }
+  const liveKey = () => { const l = S.show.liveSlide; return l ? (l.serviceItemId != null && l.occurrence != null ? "i:" + l.serviceItemId + ":" + l.occurrence : "s:" + l.presentationId + ":" + l.slideId) : null; };
 
-  function liveKey(show) {
-    const live = show && show.liveSlide;
-    if (!live) return null;
-    return live.serviceItemId != null && live.occurrence != null ? "i:" + live.serviceItemId + ":" + live.occurrence : "s:" + live.presentationId + ":" + live.slideId;
+  // ================= presentation: browse =================
+  function renderBrowse() {
+    $("source").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.source));
+    $("search").placeholder = S.source === "service" ? "Search this service" : "Search";
+    const box = $("browseList"), q = S.query.trim().toLowerCase();
+    if (S.source === "service") {
+      const svc = S.service;
+      if (!svc) { box.innerHTML = `<div class="emptystate"><b>No Service Open</b><span>Choose a service to control</span><button class="wide grey" style="max-width:240px" id="pickSvc">Choose a Service</button></div>`; $("pickSvc").onclick = pickService; return; }
+      const items = svc.items.filter((it) => !q || it.kind !== "header" && it.name.toLowerCase().includes(q));
+      box.innerHTML = `<button class="row svc" id="svcName"><span class="ic">${I.list}</span><span class="nm">${esc(svc.service.name)}</span><span class="chev">${I.chev}</span></button>` +
+        items.map((it) => it.kind === "header" ? `<div class="group">${esc(it.name)}</div>` :
+          `<button class="row" data-item="${esc(it.id)}"><span class="ic" style="${hex(it.colorHex) ? "color:" + hex(it.colorHex) : ""}">${it.kind === "media" ? I.film : it.kind === "audio" || it.kind === "playlist" ? I.note : I.doc}</span>
+            <span class="nm">${esc(it.name)}</span><span class="meta">${it.presentation ? it.presentation.slides.length : ""}</span><span class="chev">${I.chev}</span></button>`).join("");
+      $("svcName").onclick = pickService;
+    } else {
+      const lib = S.library;
+      box.innerHTML = !lib ? `<div class="emptystate"><div class="spinner"></div></div>` :
+        lib.filter((p) => !q || p.name.toLowerCase().includes(q)).map((p) => `<button class="row" data-pres="${esc(p.id)}"><span class="ic">${I.doc}</span><span class="nm">${esc(p.name)}</span><span class="chev">${I.chev}</span></button>`).join("")
+        || `<div class="emptystate"><b>Nothing Found</b></div>`;
+    }
+    renderBrowseLive();
   }
-
-  function renderLive() {
-    const s = state.show || {};
-    const live = s.liveSlide;
-    $("liveTag").classList.toggle("on", !!live);
-    $("liveText").textContent = live ? oneLine(live.text) || live.slideName || live.presentationName || "Slide" : "Nothing on screen";
-    $("liveText").classList.toggle("muted", !live);
-    const next = (s.nextSlide && s.nextSlide.text) || s.nextSlideText;
-    $("nextText").textContent = oneLine(next) || (s.position && s.position.nextItemName) || "—";
-    const chips = [];
-    for (const [layer, m] of Object.entries(s.mediaLayers || {})) chips.push(chip("▶︎ " + (m.mediaName || "Media"), "media", layer));
-    for (const o of s.overlays || []) chips.push(chip("◆ " + o.name, "overlay", o.id));
-    if (s.alert) chips.push(chip("✉︎ " + s.alert.message, "alert", s.alert.id));
-    $("liveExtras").innerHTML = chips.join("");
-    $("serviceButton").textContent = (s.service && s.service.name) || (state.service && state.service.service.name) || "Pick a service";
-    $("messageNow").textContent = s.alert ? "Showing: " + s.alert.message : "";
-    renderStage();
+  function renderBrowseLive() {
+    const l = S.show.liveSlide;
+    document.querySelectorAll("#browseList .row[data-item]").forEach((r) => r.classList.toggle("live", !!l && r.dataset.item === l.serviceItemId));
+    document.querySelectorAll("#browseList .row[data-pres]").forEach((r) => r.classList.toggle("live", !!l && r.dataset.pres === l.presentationId));
   }
-  const oneLine = (t) => (t || "").replace(/\s*\n\s*/g, " / ").trim();
-  const chip = (text, kind, id) => `<span class="chip">${esc(text)}<button data-clear="${kind}" data-id="${esc(id)}" aria-label="Clear">✕</button></span>`;
-  $("liveExtras").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-clear]"); if (!b) return;
-    const kind = b.dataset.clear, id = b.dataset.id;
-    if (kind === "media") act("POST", "/v1/show/clear", { layer: id });
-    else if (kind === "overlay") act("POST", "/v1/overlays/" + encodeURIComponent(id) + "/dismiss");
-    else act("POST", "/v1/alerts/dismiss");
+  $("search").addEventListener("input", () => { S.query = $("search").value; renderBrowse(); });
+  $("source").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.dataset.v === S.source) return;
+    S.source = b.dataset.v; store.set("source", S.source); S.query = ""; $("search").value = "";
+    if (S.source === "library" && !S.library) loadLibrary();
+    renderBrowse();
   });
+  $("browseList").addEventListener("click", (e) => {
+    const r = e.target.closest(".row"); if (!r) return;
+    if (r.dataset.item) openItem(r.dataset.item);
+    if (r.dataset.pres) openDeck(r.dataset.pres);
+  });
+  function openItem(id) { S.open = { item: id }; showDeck(); renderDeck(true); }
+  async function openDeck(id) {
+    S.open = { pres: id, loading: true }; showDeck(); renderDeck(true);
+    try { S.deck = await api("GET", "/v1/presentation/" + encodeURIComponent(id) + "/slides"); } catch (e) { toast(e.message); return; }
+    if (S.open && S.open.pres === id) { S.open.loading = false; renderDeck(true); }
+  }
+  const wide = () => innerWidth >= 820;
+  function showDeck() {
+    $("deckView").classList.remove("hidden"); $("deckView").style.display = "flex";
+    if (wide()) { $("presentation").classList.add("split"); $("browse").classList.remove("hidden"); $("deckBack").parentElement.classList.add("hidden"); }
+    else { $("presentation").classList.remove("split"); $("browse").classList.add("hidden"); $("deckBack").parentElement.classList.remove("hidden"); }
+  }
+  function closeDeck() { S.open = null; $("deckView").classList.add("hidden"); $("deckView").style.display = ""; $("browse").classList.remove("hidden"); $("presentation").classList.remove("split"); }
+  $("deckBack").onclick = closeDeck;
 
-  // ---------- service
-  function renderService() {
-    const box = $("tab-service");
-    const svc = state.service;
-    if (!svc) { box.innerHTML = `<div class="empty">No service is open on the Mac.<br><br><button id="pickService">Pick a Service</button></div>`; $("pickService").onclick = pickService; return; }
-    if (!svc.items.length) { box.innerHTML = `<div class="empty">This service is empty.</div>`; return; }
-    const liveItem = state.show && state.show.liveSlide && state.show.liveSlide.serviceItemId;
-    if (state.open == null) state.open = liveItem || (svc.items.find((i) => i.presentation) || {}).id || null;
-    const width = Math.min(640, Math.round((window.devicePixelRatio || 1) * 200));
-    box.innerHTML = svc.items.map((item) => {
-      if (item.kind === "header") return `<div class="header">${esc(item.name)}</div>`;
-      const color = item.colorHex ? hex(item.colorHex) : null;
-      const slides = item.presentation ? item.presentation.slides : [];
-      const meta = item.presentation ? slides.length + (slides.length === 1 ? " slide" : " slides") : item.kind === "media" ? "Media" : item.kind;
-      const open = state.open === item.id && slides.length;
-      return `<div class="item" data-item="${esc(item.id)}">
-        <button class="itemHead ${liveItem === item.id ? "liveItem" : ""}" data-head="${esc(item.id)}" data-kind="${esc(item.kind)}" data-ref="${esc(item.media ? item.media.id : "")}">
-          <span class="swatch" style="${color ? "background:" + color : ""}"></span>
-          <span class="name">${esc(item.name)}</span><span class="meta">${esc(meta)}</span>
-        </button>
-        ${open ? `<div class="tiles">${slides.map((s) => tile(item, s, width)).join("")}</div>` : ""}
-      </div>`;
+  // ================= presentation: slides =================
+  function current() {
+    if (!S.open) return null;
+    if (S.open.pres) return S.deck && S.deck.id === S.open.pres ? { kind: "presentation", name: S.deck.name, deck: S.deck } : { loading: true };
+    const it = S.service && S.service.items.find((i) => i.id === S.open.item);
+    return it ? { kind: it.kind, name: it.name, deck: it.presentation, item: it } : null;
+  }
+  function imgURL(pid, sid, width) {
+    return `/v1/slide-image?presentation=${encodeURIComponent(pid)}&slide=${encodeURIComponent(sid)}&width=${width}&token=${encodeURIComponent(S.token || "")}`;
+  }
+  function renderDeck(scrollTop) {
+    const grid = $("grid"), cur = current();
+    document.documentElement.style.setProperty("--tile", S.tile ? S.tile + "px" : "");
+    grid.classList.toggle("list", S.list);
+    $("deckTitle").textContent = cur && cur.name ? cur.name : "";
+    if (!cur) { grid.innerHTML = `<div class="emptystate" style="grid-column:1/-1"><b>No Presentation Selected</b><span>Select a presentation to control</span></div>`; return; }
+    if (cur.loading) { grid.innerHTML = `<div class="emptystate" style="grid-column:1/-1"><div class="spinner"></div></div>`; return; }
+    if (cur.kind === "media" && cur.item && cur.item.media) {
+      grid.innerHTML = `<div class="mediacard" style="grid-column:1/-1"><button data-media="${esc(cur.item.media.id)}" aria-label="Play">${I.play}</button><div>${esc(cur.name)}</div></div>`; return;
+    }
+    if (!cur.deck || !cur.deck.slides.length) { grid.innerHTML = `<div class="emptystate" style="grid-column:1/-1"><b>No Slides</b></div>`; return; }
+    const px = Math.min(960, Math.round((window.devicePixelRatio || 1) * (S.tile || (wide() ? 230 : 180))));
+    grid.innerHTML = cur.deck.slides.map((s) => {
+      const color = hex(s.groupColorHex);
+      const key = cur.item ? `i:${cur.item.id}:${s.index}` : `s:${cur.deck.id}:${s.id}`;
+      return `<button class="slide" data-key="${esc(key)}" data-alt="s:${esc(cur.deck.id)}:${esc(s.id)}" data-occ="${s.index}" data-slide="${esc(s.id)}">
+        <div class="frame"><div class="words">${esc(s.text || "")}</div>${S.list || DEMO ? "" : `<img loading="lazy" alt="" src="${imgURL(cur.deck.id, s.id, px)}" onerror="this.remove()">`}</div>
+        <div class="lab" style="${color ? "background:" + color : ""}"><span class="n">${s.index + 1}</span><span class="t">${esc(s.label || s.group || "")}</span></div>
+        <div class="txt">${esc(s.text || "")}</div></button>`;
     }).join("");
     markLive();
-    const live = box.querySelector(".tile.live");
-    if (live && !box.dataset.scrolled) { live.scrollIntoView({ block: "center" }); box.dataset.scrolled = "1"; }
+    if (scrollTop) $("deckBody").scrollTop = 0;
+    else { const live = grid.querySelector(".slide.live"); if (live) live.scrollIntoView({ block: "nearest" }); }
   }
-
-  function tile(item, s, width) {
-    const p = item.presentation;
-    const src = `/v1/slide-image?presentation=${encodeURIComponent(p.id)}&slide=${encodeURIComponent(s.id)}&width=${width}&token=${encodeURIComponent(state.token)}`;
-    const bar = s.groupColorHex ? `<span class="bar" style="background:${hex(s.groupColorHex)}"></span>` : "";
-    return `<button class="tile" data-fire="${esc(item.id)}" data-occ="${s.index}" data-key="i:${esc(item.id)}:${s.index}" data-skey="s:${esc(p.id)}:${esc(s.id)}">
-      <img class="pic" loading="lazy" alt="" src="${src}" onerror="this.style.visibility='hidden'; this.nextElementSibling.classList.remove('hidden')">
-      <span class="words hidden">${esc(s.text || "")}</span>${bar}
-      <span class="label"><span class="n">${s.index + 1}</span><span class="g">${esc(s.label || s.group || "")}</span></span>
-    </button>`;
-  }
-
   function markLive() {
-    const key = liveKey(state.show);
-    document.querySelectorAll(".tile").forEach((t) => t.classList.toggle("live", !!key && (t.dataset.key === key || t.dataset.skey === key)));
-    const liveItem = state.show && state.show.liveSlide && state.show.liveSlide.serviceItemId;
-    document.querySelectorAll(".itemHead").forEach((h) => h.classList.toggle("liveItem", h.dataset.head === liveItem));
+    const key = liveKey();
+    document.querySelectorAll("#grid .slide").forEach((s) => s.classList.toggle("live", !!key && (s.dataset.key === key || s.dataset.alt === key)));
   }
-
-  $("tab-service").addEventListener("click", (e) => {
-    const t = e.target.closest(".tile");
-    if (t) {
-      document.querySelectorAll(".tile.live").forEach((x) => x.classList.remove("live"));
-      t.classList.add("live");
-      act("POST", "/v1/show/slide", { serviceItemId: t.dataset.fire, occurrence: Number(t.dataset.occ) });
-      return;
-    }
-    const h = e.target.closest(".itemHead");
-    if (!h) return;
-    if (h.dataset.kind === "media" && h.dataset.ref) { act("POST", "/v1/media/" + encodeURIComponent(h.dataset.ref) + "/fire"); return; }
-    state.open = state.open === h.dataset.head ? "" : h.dataset.head;
-    renderService();
+  $("grid").addEventListener("click", (e) => {
+    const m = e.target.closest("[data-media]"); if (m) return act("POST", "/v1/media/" + encodeURIComponent(m.dataset.media) + "/fire");
+    const s = e.target.closest(".slide"); if (!s) return;
+    document.querySelectorAll("#grid .slide.live").forEach((x) => x.classList.remove("live")); s.classList.add("live");
+    const cur = current();
+    if (cur.item) act("POST", "/v1/show/slide", { serviceItemId: cur.item.id, occurrence: Number(s.dataset.occ) });
+    else act("POST", "/v1/show/slide", { presentationId: cur.deck.id, slideId: s.dataset.slide });
   });
-
-  // "#RRGGBBAA" → css
-  function hex(h) { const m = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(h || ""); return m ? "#" + m[1] : "transparent"; }
-
   async function pickService() {
-    let list = [];
-    try { list = await api("GET", "/v1/library/services"); } catch (e) { return toast(e.message); }
+    let list; try { list = await api("GET", "/v1/library/services"); } catch (e) { return toast(e.message); }
     list.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
-    const current = state.show && state.show.currentServiceId;
-    sheet(`<h2>Services</h2><div class="list">${list.map((s) => `<button data-svc="${esc(s.id)}" class="${s.id === current ? "on" : ""}">${esc(s.name)}</button>`).join("") || '<p class="muted">No services.</p>'}</div>`, (b) => {
-      const id = b.dataset.svc; if (!id) return;
-      closeSheet();
-      api("POST", "/v1/services/" + encodeURIComponent(id) + "/select").then(() => { state.open = null; $("tab-service").dataset.scrolled = ""; loadService(); }).catch((e) => toast(e.message));
+    const now = S.show.currentServiceId;
+    openSheet(`<h2>Services</h2><div class="menu">${list.map((s) => `<button class="item" data-svc="${esc(s.id)}">${I.list}${esc(s.name)}${s.id === now ? '<span class="r" style="color:var(--accent)">✓</span>' : ""}</button>`).join("") || '<div class="dim" style="padding:10px">No services.</div>'}</div>`, (b) => {
+      if (!b.dataset.svc) return; closeSheet();
+      api("POST", "/v1/services/" + encodeURIComponent(b.dataset.svc) + "/select").then(() => { closeDeck(); loadService(); }).catch((e) => toast(e.message));
     });
   }
-  $("serviceButton").onclick = pickService;
+  function viewOptions() {
+    openSheet(`<h2>View</h2><div class="menu">
+      <button class="item" data-o="view">${S.list ? I.grid + " Grid View" : I.list + " List View"}</button>
+      <button class="item" data-o="follow">${I.follow} Follow Presentation<span class="r">${S.follow ? '<span class="switch on"></span>' : '<span class="switch"></span>'}</span></button>
+      <div class="item">${I.grid}<input type="range" id="size" min="110" max="420" step="10" value="${S.tile || (wide() ? 210 : 170)}" aria-label="Slide size"></div></div>`, (b) => {
+      const o = b.dataset.o; if (!o) return;
+      if (o === "view") { S.list = !S.list; store.set("list", S.list ? "1" : "0"); renderDeck(); closeSheet(); }
+      if (o === "follow") { S.follow = !S.follow; store.set("follow", S.follow ? "1" : "0"); b.querySelector(".switch").classList.toggle("on", S.follow); }
+    });
+    const size = $("size");
+    size.oninput = () => { S.tile = Number(size.value); store.set("tile", S.tile); document.documentElement.style.setProperty("--tile", S.tile + "px"); };
+    size.onchange = () => renderDeck();
+  }
+  $("deckMore").onclick = viewOptions;
 
-  // ---------- transport
-  $("next").onclick = () => act("POST", "/v1/show/advance", { steps: 1 });
-  $("prev").onclick = () => act("POST", "/v1/show/advance", { steps: -1 });
-  $("clear").onclick = () => sheet(`<h2>Clear</h2><div class="grid">
-      <button data-c="slides">Slides</button><button data-c="media">Media</button>
-      <button data-c="overlays">Overlays</button><button data-c="audio">Music</button>
-      <button data-c="alerts">Messages</button><button data-c="all" class="danger">Clear All</button></div>`, (b) => {
-    const c = b.dataset.c; if (!c) return;
-    closeSheet();
-    c === "all" ? act("POST", "/v1/show/clear-all") : act("POST", "/v1/show/clear", { function: c });
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, textarea")) return;
-    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); $("next").click(); }
-    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); $("prev").click(); }
-  });
-
-  // ---------- messages
-  $("target").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    state.target = b.dataset.v;
-    $("target").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-  });
-  $("sendMessage").onclick = () => {
-    const message = $("message").value.trim();
-    if (!message) return toast("Type a message first.");
-    act("POST", "/v1/alerts/fire", { message, target: state.target, behavior: "persist" });
+  // ================= clear =================
+  function renderEraser() {
+    const s = S.show;
+    $("eraser").classList.toggle("on", !!(s.liveSlide || (s.mediaLayers && Object.keys(s.mediaLayers).length) || (s.overlays && s.overlays.length) || s.alert));
+  }
+  $("eraser").onclick = () => {
+    const s = S.show, media = s.mediaLayers && Object.keys(s.mediaLayers).length;
+    openSheet(`<h2>Clear</h2><div class="clears">
+      <button data-c="slides" class="${s.liveSlide ? "on" : ""}">${I.slides}Slides</button>
+      <button data-c="media" class="${media ? "on" : ""}">${I.film}Media</button>
+      <button data-c="audio">${I.note}Audio</button>
+      <button data-c="overlays" class="${s.overlays && s.overlays.length ? "on" : ""}">${I.layers}Overlays</button>
+      <button data-c="alerts" class="${s.alert ? "on" : ""}">${I.msg}Messages</button>
+      <button data-c="inputs">${I.cam}Live Video</button>
+      <button data-c="all" class="all">Clear All</button></div>`, (b) => {
+      const c = b.dataset.c; if (!c) return; closeSheet();
+      c === "all" ? act("POST", "/v1/show/clear-all") : act("POST", "/v1/show/clear", { function: c });
+    });
   };
-  $("hideMessage").onclick = () => act("POST", "/v1/alerts/dismiss");
 
-  // ---------- timers
-  function timerSeconds(t, now) {
-    const at = (d) => (d ? Date.parse(d) : NaN);
+  // ================= remote =================
+  function frameHTML(pid, sid, text, width) {
+    const words = `<div class="words">${esc(text || "")}</div>`;
+    return pid && sid && !DEMO ? words + `<img alt="" src="${imgURL(pid, sid, width)}" onerror="this.remove()">` : words;
+  }
+  function renderRemote() {
+    if (S.tab !== "remote") return;
+    const l = S.show.liveSlide, n = S.show.nextSlide || {};
+    const box = $("remoteBody");
+    if (!l) { box.innerHTML = `<div class="emptystate"><b>No Presentation Selected</b><span>Select a presentation to control</span></div><div class="arrows" style="margin-top:auto"><button data-step="-1" aria-label="Previous">${I.prev}</button><button data-step="1" class="go" aria-label="Next">${I.next}</button></div>`; box.dataset.k = ""; return; }
+    const w = Math.round((window.devicePixelRatio || 1) * Math.min(innerWidth, 720));
+    const nextText = n.text || S.show.nextSlideText || "";
+    const k = l.presentationId + ":" + l.slideId + "|" + (n.slideId || "") + nextText;
+    if (box.dataset.k === k) return;
+    box.dataset.k = k;
+    box.innerHTML = `<div class="pair2">
+        <div><div class="lbl">${esc(l.presentationName || "Current")}</div><div class="bigframe cur">${frameHTML(l.presentationId, l.slideId, l.text, w)}</div></div>
+        <div><div class="lbl">Next · tap to go</div><button class="bigframe" data-step="1">${nextText || n.slideId ? frameHTML(n.presentationId, n.slideId, nextText, Math.round(w * .6)) : '<div class="words dim">End of presentation</div>'}</button></div>
+      </div>
+      <div class="arrows"><button data-step="-1" aria-label="Previous">${I.prev}</button><button data-step="1" class="go" aria-label="Next">${I.next}</button></div>`;
+  }
+  $("remoteBody").addEventListener("click", (e) => { const b = e.target.closest("[data-step]"); if (b) act("POST", "/v1/show/advance", { steps: Number(b.dataset.step) }); });
+  $("remoteSlides").onclick = () => switchTab("presentation");
+  $("remoteMore").onclick = () => $("eraser").onclick();
+  let touchX = null;
+  $("remoteBody").addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  $("remoteBody").addEventListener("touchend", (e) => { if (touchX == null) return; const dx = e.changedTouches[0].clientX - touchX; touchX = null; if (Math.abs(dx) > 60) act("POST", "/v1/show/advance", { steps: dx < 0 ? 1 : -1 }); });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches("input, textarea") || !S.token) return;
+    if (["ArrowRight", " ", "PageDown"].includes(e.key)) { e.preventDefault(); act("POST", "/v1/show/advance", { steps: 1 }); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); act("POST", "/v1/show/advance", { steps: -1 }); }
+  });
+
+  // ================= timers =================
+  function secs(t, now) {
+    const at = (d) => Date.parse(d);
     const run = t.running && t.runningSince ? Math.max(0, (now - at(t.runningSince)) / 1000) : 0;
-    const elapsed = (t.bankedSeconds || 0) + run;
-    if (t.mode === "countUp") return elapsed;
+    const el = (t.bankedSeconds || 0) + run;
+    if (t.mode === "countUp") return el;
     if (t.mode === "countdownToTime" && t.targetTime) return (at(t.targetTime) - now) / 1000;
-    if (t.durationSeconds != null) return t.durationSeconds - elapsed;
-    return t.displaySeconds;
+    return t.durationSeconds != null ? t.durationSeconds - el : t.displaySeconds;
   }
-  function digits(sec) {
-    const neg = sec < 0, v = Math.abs(Math.trunc(sec)), h = Math.floor(v / 3600), m = Math.floor(v / 60) % 60, s = v % 60;
-    const two = (n) => String(n).padStart(2, "0");
-    return (neg ? "-" : "") + (h ? h + ":" + two(m) : two(m)) + ":" + two(s);
-  }
+  function digits(x) { const neg = x < 0, v = Math.abs(Math.trunc(x)), h = Math.floor(v / 3600), m = Math.floor(v / 60) % 60, s = v % 60, two = (n) => String(n).padStart(2, "0"); return (neg ? "-" : "") + (h ? h + ":" + two(m) : two(m)) + ":" + two(s); }
   function renderTimers() {
-    const box = $("tab-timers");
-    if (!state.timers.length) { box.innerHTML = `<div class="empty">No timers on the Mac.</div>`; return; }
+    const box = $("timersBody");
+    if (!S.timers.length) { box.innerHTML = `<div class="emptystate"><b>No Timers</b><span>Timers made on the Mac show here</span></div>`; return; }
     const now = Date.now();
-    box.innerHTML = `<div class="card">${state.timers.map((t) => {
-      const sec = timerSeconds(t, now);
-      return `<div class="timer" style="margin:6px 0">
-        <div class="tn"><div>${esc(t.name)}</div><div class="small muted">${esc(t.folderName || "")}</div></div>
-        <div class="digits ${sec < 0 ? "over" : ""}" data-t="${esc(t.id)}">${digits(sec)}</div>
-        <button data-play="${esc(t.id)}" data-on="${t.running ? 1 : 0}">${t.running ? "❚❚" : "▶︎"}</button>
-        <button data-reset="${esc(t.id)}">↺</button>
-      </div>`;
-    }).join("")}</div>`;
+    box.innerHTML = S.timers.map((t) => { const x = secs(t, now); return `<div class="cell">
+      <div class="nm"><div>${esc(t.name)}</div><div class="sub">${esc({ countdown: "Countdown", countUp: "Elapsed", countdownToTime: "Countdown to time" }[t.mode] || "")}</div></div>
+      <div class="clock ${x < 0 ? "over" : ""}" data-t="${esc(t.id)}">${digits(x)}</div>
+      <button class="rnd" data-reset="${esc(t.id)}" aria-label="Reset">${I.reset}</button>
+      <button class="rnd ${t.running ? "on" : ""}" data-play="${esc(t.id)}" data-on="${t.running ? 1 : 0}" aria-label="${t.running ? "Stop" : "Start"}">${t.running ? I.pause : I.play}</button></div>`; }).join("");
   }
-  $("tab-timers").addEventListener("click", (e) => {
-    const p = e.target.closest("button[data-play]"), r = e.target.closest("button[data-reset]");
+  $("timersBody").addEventListener("click", (e) => {
+    const p = e.target.closest("[data-play]"), r = e.target.closest("[data-reset]");
     if (p) act("POST", "/v1/timers/" + encodeURIComponent(p.dataset.play) + (p.dataset.on === "1" ? "/pause" : "/play"));
     if (r) act("POST", "/v1/timers/" + encodeURIComponent(r.dataset.reset) + "/reset");
   });
+  $("timersMenu").onclick = () => openSheet(`<h2>Timers</h2><div class="menu"><button class="item" data-t="reload">${I.reset} Reload</button></div>`, () => { closeSheet(); refresh(); });
   setInterval(() => {
     const now = Date.now();
-    for (const t of state.timers) {
-      const el = document.querySelector(`.digits[data-t="${CSS.escape(t.id)}"]`);
-      if (el) { const sec = timerSeconds(t, now); el.textContent = digits(sec); el.classList.toggle("over", sec < 0); }
-    }
-    if (state.tab === "stage") renderStage();
+    if (S.tab === "timers") for (const t of S.timers) { const el = document.querySelector(`.clock[data-t="${CSS.escape(t.id)}"]`); if (el) { const x = secs(t, now); el.textContent = digits(x); el.classList.toggle("over", x < 0); } }
+    if (S.tab === "more" && S.morePage === "stage") renderStage();
   }, 250);
 
-  // ---------- stage
-  function renderStage() {
-    if (state.tab !== "stage") return;
-    const s = state.show || {};
-    $("stageClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    $("stageNow").textContent = (s.liveSlide && s.liveSlide.text) || (s.liveSlide ? s.liveSlide.slideName || "" : "");
-    $("stageNext").textContent = (s.nextSlide && s.nextSlide.text) || s.nextSlideText || "";
-    const running = state.timers.find((t) => t.running) || null;
-    $("stageTimer").textContent = running ? digits(timerSeconds(running, Date.now())) : "";
+  // ================= combos =================
+  async function renderCombos(force) {
+    const box = $("combosBody");
+    if (!S.combos || force) { box.innerHTML = `<div class="emptystate"><div class="spinner"></div></div>`; try { S.combos = (await api("GET", "/v1/library/action-combos")) || []; } catch (e) { S.combos = []; toast(e.message); } }
+    box.innerHTML = S.combos.length ? `<div class="combos">${S.combos.map((c) => `<button data-combo="${esc(c.id)}"><span class="m">COMBO</span><span>${esc(c.name)}</span></button>`).join("")}</div>`
+      : `<div class="emptystate"><b>No Combos</b><span>Action Combos made on the Mac show here</span></div>`;
   }
+  $("combosBody").addEventListener("click", (e) => { const b = e.target.closest("[data-combo]"); if (b) act("POST", "/v1/action-combos/" + encodeURIComponent(b.dataset.combo) + "/fire"); });
+  $("combosMore").onclick = () => renderCombos(true);
 
-  // ---------- tabs, sheet, toast
-  document.querySelector("nav").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-tab]"); if (!b) return;
-    state.tab = b.dataset.tab;
-    document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
-    for (const t of ["service", "messages", "timers", "stage"]) $("tab-" + t).classList.toggle("hidden", t !== state.tab);
-    renderStage();
-  });
-  function sheet(html, onClick) {
-    $("sheetBody").innerHTML = html;
-    $("sheet").classList.remove("hidden");
-    $("sheetBody").onclick = (e) => { const b = e.target.closest("button"); if (b) onClick(b); };
+  // ================= more =================
+  const MORE = [["audio", "Audio", I.music], ["stage", "Stage", I.stage], ["messages", "Messages", I.send], ["overlays", "Overlays", I.layers], ["settings", "Settings", I.gear]];
+  function renderMore() {
+    const page = S.morePage, box = $("moreBody");
+    $("moreBackWrap").classList.toggle("hidden", !page);
+    $("moreTitle").textContent = page ? MORE.find((m) => m[0] === page)[1] : "More";
+    if (!page) { box.innerHTML = `<div class="morelist">${MORE.map(([id, name, icon]) => `<button class="row" data-more="${id}">${icon.replace("<svg", '<svg class="i' + (icon.includes('class="f"') ? " f" : "") + '"').replace('class="f" ', "")}<span class="nm">${name}</span><span class="chev">${I.chev}</span></button>`).join("")}</div>`; return; }
+    if (page === "stage") { box.innerHTML = `<div class="stage"><div class="clockline" id="stClock"></div><div class="now" id="stNow"></div><div class="next" id="stNext"></div><div class="timer" id="stTimer"></div></div>`; renderStage(); return; }
+    if (page === "messages") {
+      box.innerHTML = `<div class="compose"><textarea id="message" placeholder="Type a message"></textarea>
+        <div class="pills" id="target">${[["confidence", "Stage"], ["audience", "Audience"], ["both", "Both"]].map(([v, t]) => `<button data-v="${v}" class="${S.target === v ? "on" : ""}">${t}</button>`).join("")}</div>
+        <button class="wide" id="sendMessage">Show Message</button><button class="wide red hidden" id="hideMessage">Hide Message</button></div><div id="presets"><div class="emptystate"><div class="spinner"></div></div></div>`;
+      $("target").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.target = b.dataset.v; $("target").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); };
+      $("sendMessage").onclick = () => { const message = $("message").value.trim(); if (!message) return toast("Type a message first."); act("POST", "/v1/alerts/fire", { message, target: S.target, behavior: "persist" }); };
+      $("hideMessage").onclick = () => act("POST", "/v1/alerts/dismiss");
+      loadList("presets", "/v1/library/alert-presets").then(() => {
+        $("presets").innerHTML = S.presets.length ? `<div class="section">Saved Messages</div>` + S.presets.map((p) => `<div class="cell" data-preset="${esc(p.id)}"><div class="nm"><div>${esc(p.name)}</div><div class="showing hidden">Showing</div></div><button class="rnd" data-show="${esc(p.id)}" aria-label="Show">${I.play}</button></div>`).join("") : "";
+        renderMoreLive();
+      });
+      $("presets").onclick = (e) => { const b = e.target.closest("[data-show]"); if (b) act("POST", "/v1/alerts/fire", { presetId: b.dataset.show }); };
+      renderMoreLive(); return;
+    }
+    if (page === "overlays") {
+      box.innerHTML = `<div class="emptystate"><div class="spinner"></div></div>`;
+      loadList("overlays", "/v1/library/overlays").then(() => {
+        box.innerHTML = S.overlays.length ? S.overlays.map((o) => `<div class="cell" data-ov="${esc(o.id)}"><div class="nm"><div>${esc(o.name)}</div><div class="showing hidden">Showing</div></div><button class="rnd" data-toggle="${esc(o.id)}">${I.play}</button></div>`).join("")
+          : `<div class="emptystate"><b>No Overlays</b></div>`;
+        renderMoreLive();
+      });
+      box.onclick = (e) => { const b = e.target.closest("[data-toggle]"); if (!b) return; const on = (S.show.overlays || []).some((o) => o.id === b.dataset.toggle); act("POST", "/v1/overlays/" + encodeURIComponent(b.dataset.toggle) + (on ? "/dismiss" : "/fire")); };
+      return;
+    }
+    if (page === "audio") {
+      const bus = S.audio && S.audio.buses && S.audio.buses.find((b) => b.playing || b.title || b.playlistId);
+      box.innerHTML = `<div class="section">Now Playing</div><div class="cell"><div class="nm"><div>${esc(bus ? bus.title || bus.trackName || "Playing" : "Nothing playing")}</div></div></div>
+        <div class="transport"><button data-au="previous" aria-label="Previous">${I.skipb}</button><button class="go" data-au="playPause" aria-label="Play or pause">${bus && bus.playing ? I.pause : I.play}</button><button data-au="next" aria-label="Next">${I.skipf}</button><button data-au="stop" aria-label="Stop">${I.stop}</button></div>
+        <div class="section">Playlists</div><div id="plList"><div class="emptystate"><div class="spinner"></div></div></div>`;
+      loadList("playlists", "/v1/library/playlists").then(() => {
+        $("plList").innerHTML = S.playlists.length ? S.playlists.map((p) => `<div class="cell"><div class="nm"><div>${esc(p.name)}</div></div><button class="rnd" data-pl="${esc(p.id)}" aria-label="Play">${I.play}</button></div>`).join("") : `<div class="emptystate"><b>No Playlists</b></div>`;
+      });
+      box.onclick = (e) => {
+        const a = e.target.closest("[data-au]"), p = e.target.closest("[data-pl]");
+        if (a) a.dataset.au === "stop" ? act("POST", "/v1/audio/stop", {}) : act("POST", "/v1/audio/transport", { action: a.dataset.au });
+        if (p) act("POST", "/v1/audio/playlists/" + encodeURIComponent(p.dataset.pl) + "/fire", {});
+        if (DEMO) setTimeout(() => api("GET", "/v1/audio").then((d) => { S.audio = d; renderMore(); }), 100);
+      };
+      if (!S.audio) api("GET", "/v1/audio").then((d) => { S.audio = d; if (S.morePage === "audio") renderMore(); }).catch(() => {});
+      return;
+    }
+    if (page === "settings") {
+      box.innerHTML = `<div class="section">Slides</div>
+        <div class="setrow"><span class="nm">Show as list</span><button class="switch ${S.list ? "on" : ""}" data-set="list"></button></div>
+        <div class="setrow"><span class="nm">Follow presentation</span><button class="switch ${S.follow ? "on" : ""}" data-set="follow"></button></div>
+        <div class="setrow"><span class="nm">Slide size</span><input type="range" id="size2" min="110" max="420" step="10" value="${S.tile || 170}" style="max-width:180px"></div>
+        <div class="section">This Device</div>
+        <div class="setrow"><span class="nm">Connected to</span><span class="dim">${esc(DEMO ? "Demo" : location.hostname.replace(/\.local$/, ""))}</span></div>
+        <div style="padding:16px 18px"><button class="wide red" id="forget">Disconnect This Device</button></div>`;
+      box.onclick = (e) => {
+        const s = e.target.closest("[data-set]");
+        if (s) { const k = s.dataset.set; S[k] = !S[k]; store.set(k, S[k] ? "1" : "0"); s.classList.toggle("on", S[k]); if (k === "list") renderDeck(); }
+        if (e.target.closest("#forget")) { store.set("token", null); S.token = null; const ws = S.ws; S.ws = null; try { ws && ws.close(); } catch {} showPair(); }
+      };
+      $("size2").oninput = () => { S.tile = Number($("size2").value); store.set("tile", S.tile); document.documentElement.style.setProperty("--tile", S.tile + "px"); };
+      return;
+    }
   }
+  async function loadList(key, path) { if (S[key]) return; try { S[key] = (await api("GET", path)) || []; } catch (e) { S[key] = []; toast(e.message); } }
+  function renderMoreLive() {
+    const a = S.show.alert;
+    if ($("hideMessage")) $("hideMessage").classList.toggle("hidden", !a);
+    document.querySelectorAll("[data-preset]").forEach((c) => c.querySelector(".showing").classList.toggle("hidden", !(a && a.id === c.dataset.preset)));
+    const ov = new Set((S.show.overlays || []).map((o) => o.id));
+    document.querySelectorAll("[data-ov]").forEach((c) => { c.querySelector(".showing").classList.toggle("hidden", !ov.has(c.dataset.ov)); const b = c.querySelector("[data-toggle]"); b.classList.toggle("on", ov.has(c.dataset.ov)); b.innerHTML = ov.has(c.dataset.ov) ? I.stop : I.play; });
+  }
+  function renderStage() {
+    if (!$("stNow")) return;
+    const s = S.show;
+    $("stClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("stNow").textContent = (s.liveSlide && s.liveSlide.text) || "";
+    $("stNext").textContent = (s.nextSlide && s.nextSlide.text) || s.nextSlideText || "";
+    const running = S.timers.find((t) => t.running);
+    $("stTimer").textContent = running ? digits(secs(running, Date.now())) : "";
+  }
+  $("moreBody").addEventListener("click", (e) => { const r = e.target.closest("[data-more]"); if (r) { S.morePage = r.dataset.more; $("moreBody").onclick = null; renderMore(); } });
+  $("moreBack").onclick = () => { S.morePage = null; $("moreBody").onclick = null; renderMore(); };
+
+  // ================= tabs, sheet, toast =================
+  function switchTab(tab) {
+    S.tab = tab;
+    document.querySelectorAll(".tabbar button").forEach((x) => x.classList.toggle("on", x.dataset.tab === tab));
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("hidden", v.id !== "v-" + tab));
+    if (tab === "remote") { $("remoteBody").dataset.k = "-"; renderRemote(); }
+    if (tab === "timers") renderTimers();
+    if (tab === "combos") renderCombos();
+    if (tab === "more") renderMore();
+  }
+  document.querySelector(".tabbar").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) switchTab(b.dataset.tab); });
+  function openSheet(html, onClick) { $("sheetBody").innerHTML = html; $("sheet").classList.remove("hidden"); $("sheetBody").onclick = (e) => { const b = e.target.closest("button"); if (b) onClick(b); }; }
   function closeSheet() { $("sheet").classList.add("hidden"); }
   $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
-  $("menuButton").onclick = () => sheet(`<h2>Remote</h2><div class="list">
-      <button data-m="reload">Reload</button>
-      <button data-m="forget" class="danger">Disconnect This Device</button></div>`, (b) => {
-    closeSheet();
-    if (b.dataset.m === "reload") { refresh(); }
-    if (b.dataset.m === "forget") { store.set("token", null); state.token = null; try { state.ws && state.ws.close(); } catch {} showPair(); }
-  });
-  let toastTimer = null;
-  function toast(text) { $("toast").textContent = text; $("toast").classList.remove("hidden"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 3500); }
-  function setDot(s) { $("dot").className = s === "live" ? "live" : s === "down" ? "down" : ""; $("dot").title = s === "live" ? "Connected" : s === "down" ? "Not connected" : "Connecting"; }
+  let tt; function toast(t) { $("toast").textContent = t; $("toast").classList.remove("hidden"); clearTimeout(tt); tt = setTimeout(() => $("toast").classList.add("hidden"), 3000); }
 
-  // ---------- pairing
-  function deviceID() { let id = store.get("device"); if (!id) { id = "remote-" + Math.random().toString(16).slice(2, 14); store.set("device", id); } return id; }
-  function guessName() {
-    const ua = navigator.userAgent;
-    return /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac browser" : "Browser";
-  }
+  // ================= connect =================
+  const deviceID = () => { let id = store.get("device"); if (!id) { id = "remote-" + Math.random().toString(16).slice(2, 14); store.set("device", id); } return id; };
+  const guessName = () => { const u = navigator.userAgent; return /iPad/.test(u) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Android/.test(u) ? "Android" : "Browser"; };
+  function showDigits() { const v = $("code").value.replace(/\D/g, "").slice(0, 4); $("digits").querySelectorAll("span").forEach((s, i) => { s.textContent = v[i] || ""; s.classList.toggle("at", i === Math.min(v.length, 3)); }); }
   function showPair() {
     $("app").classList.add("hidden"); $("pair").classList.remove("hidden");
     $("deviceName").value = store.get("name") || guessName();
-    $("pairHost").textContent = "Connect this device to run the show on " + location.hostname.replace(/\.local$/, "") + ".";
-    setTimeout(() => $("code").focus(), 50);
+    const host = DEMO ? "Demo Mac" : location.hostname.replace(/\.local$/, "");
+    $("pairTitle").textContent = DEMO ? "Demo" : "Connect";
+    $("pairHost").textContent = DEMO ? "No Mac needed. Enter any 4 digits to try the remote with sample songs." : "Enter the 4-digit code shown on the Mac to connect.";
+    $("foundBox").textContent = host;
+    $("code").value = ""; showDigits(); setTimeout(() => $("code").focus(), 60);
   }
-  function unpaired() {
-    if (!state.token) return;
-    store.set("token", null); state.token = null;
-    try { state.ws && state.ws.close(); } catch {}
-    showPair();
-    $("pairError").textContent = "This device was disconnected on the Mac. Enter the code again.";
-  }
+  $("digits").onclick = () => $("code").focus();
+  $("helpBtn").onclick = () => openSheet(`<h2>Where's the code?</h2><div class="menu" style="padding:0 4px 8px;color:#d6d6d8;line-height:1.45">On the Mac running Slides, open <b>Settings › API › Web remote</b> and click <b>Connect a Remote…</b>. The 4-digit code is shown there, with a QR code you can scan instead.<br><br>The API must be turned on, and this device must be on the same network as the Mac.</div><button class="wide grey">OK</button>`, () => closeSheet());
+  $("pairCancel").onclick = () => { $("code").value = ""; showDigits(); $("pairError").textContent = ""; };
+  function unpaired() { if (!S.token) return; store.set("token", null); S.token = null; const ws = S.ws; S.ws = null; try { ws && ws.close(); } catch {} showPair(); $("pairError").textContent = "This device was disconnected on the Mac. Enter the code again."; }
   let pairing = false;
   async function pair() {
-    if (pairing) return;
     const code = $("code").value.replace(/\D/g, "");
-    const name = $("deviceName").value.trim() || guessName();
+    if (pairing) return;
     if (code.length !== 4) { $("pairError").textContent = "Enter the 4-digit code."; return; }
-    pairing = true; $("pairButton").disabled = true; $("pairError").textContent = "";
+    const name = $("deviceName").value.trim() || guessName();
+    pairing = true; $("pairError").textContent = "";
     try {
-      const res = await fetch("/v1/follow/pair", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, name, stationHexId: deviceID(), purpose: "remote" }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || "The Mac didn't accept that code.");
-      state.token = data.token; store.set("token", data.token); store.set("name", name);
-      start();
-    } catch (e) { $("pairError").textContent = e.message; }
-    finally { pairing = false; $("pairButton").disabled = false; }
+      if (DEMO) { S.token = "demo"; }
+      else {
+        const res = await fetch("/v1/follow/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, name, stationHexId: deviceID(), purpose: "remote" }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "The Mac didn't accept that code.");
+        S.token = data.token;
+      }
+      store.set("token", S.token); store.set("name", name); start();
+    } catch (e) { $("pairError").textContent = e.message; $("code").value = ""; showDigits(); }
+    finally { pairing = false; }
   }
-  $("pairButton").onclick = pair;
+  $("pairOK").onclick = pair;
+  $("code").addEventListener("input", () => { showDigits(); if ($("code").value.replace(/\D/g, "").length === 4) pair(); });
   $("code").addEventListener("keydown", (e) => { if (e.key === "Enter") pair(); });
-  $("code").addEventListener("input", () => { if ($("code").value.replace(/\D/g, "").length === 4) pair(); });
 
   function start() {
     $("pair").classList.add("hidden"); $("app").classList.remove("hidden");
-    connect();
+    renderBrowse(); connect();
+    if (wide()) { S.open = null; showDeck(); renderDeck(); }
   }
-  window.addEventListener("resize", () => { clearTimeout(window.__rs); window.__rs = setTimeout(renderService, 250); });
-
-  state.token ? start() : showPair();
+  addEventListener("resize", () => { clearTimeout(S.rz); S.rz = setTimeout(() => { if (S.open || wide()) { showDeck(); renderDeck(); } else closeDeck(); renderRemote(); }, 250); });
+  if (DEMO) { const b = document.createElement("div"); b.className = "demo-badge"; b.textContent = "Demo"; document.body.appendChild(b); }
+  S.token ? start() : showPair();
 })();
 </script>
 </body>
