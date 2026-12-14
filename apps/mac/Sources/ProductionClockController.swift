@@ -20,9 +20,9 @@ final class ProductionClockController {
         var title: String { self == .main ? "Main Time" : "Aux Time" }
     }
 
-    static let mainTimerID = "productionClock.main"
-    static let auxTimerID = "productionClock.aux"
-    static let overlayAlertID = "productionClock.overlay"
+    nonisolated static let mainTimerID = "productionClock.main"
+    nonisolated static let auxTimerID = "productionClock.aux"
+    nonisolated static let overlayAlertID = "productionClock.overlay"
 
     struct ClockSettings: Codable, Equatable, Sendable {
         var countsUp = false
