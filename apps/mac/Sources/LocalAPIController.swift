@@ -235,16 +235,23 @@ final class LocalAPIController {
                 info: info,
                 beat: { DiagnosticsStore.shared.mainBeat },
                 hold: { route in FollowController.followedName.flatMap { FollowHold.error(for: route, following: $0) } },
-                pair: { [followPairing, tokens] body in followPairing.answer(body, tokens: tokens) },
+                pair: { [followPairing, tokens, weak self] body in
+                    let answer = followPairing.answer(body, tokens: tokens)
+                    Task { @MainActor in self?.keysDidChange() }
+                    return answer
+                },
                 blob: { [blobs = appModel.blobs] hash in blobs?.url(forHash: hash) },
                 heard: { FollowController.presence.heard(tokenName: $0) },
                 unpair: { [tokens] token in
                     guard FollowPresence.backupName(token.name) != nil else { return }
                     tokens.revoke(id: token.id)
                     Task { @MainActor in FollowController.shared.refreshBackups() }
+                },
+                slideImage: { [bridge] presentation, slide, width in
+                    await bridge.slideImage(presentationId: presentation, slideId: slide, width: width)
                 }
             ),
-            routes: APIRouteTable.build(bridge: bridge) + Self.followRoutes(model: appModel) + Self.linkRoutes(),
+            routes: APIRouteTable.build(bridge: bridge) + Self.followRoutes(model: appModel) + Self.linkRoutes() + Self.remoteRoutes(bridge: bridge),
             tokens: tokens
         )
         self.server = server
@@ -382,6 +389,40 @@ final class LocalAPIController {
                 return .ok
             },
         ]
+    }
+
+    private static func remoteRoutes(bridge: AppAPIBridge) -> [APIRoute] {
+        let object: JSONValue = .object(["type": .string("object")])
+        return [
+            APIRoute("GET", "/v1/service", scope: .view, operationId: "currentServiceSnapshot",
+                     summary: "The current service for a remote: its items, and each presentation item's slides in play order. Fire one with POST /v1/show/slide and serviceItemId + occurrence (the slide's index).",
+                     tag: "Remote", responseSchema: object) { _ in
+                guard let snapshot = await bridge.serviceSnapshot(id: nil) else { throw APIError.notFound("No service is open.") }
+                return .json(snapshot)
+            },
+            APIRoute("GET", "/v1/service/{id}", scope: .view, operationId: "serviceSnapshot",
+                     summary: "One service for a remote, like GET /v1/service.", tag: "Remote", responseSchema: object) { context in
+                let id = try context.pathParameter("id")
+                guard let snapshot = await bridge.serviceSnapshot(id: id) else { throw APIError.notFound("No service '\(id)'.") }
+                return .json(snapshot)
+            },
+        ]
+    }
+
+    /// The web remote's address for people to type on a phone: this Mac's local name and the API port.
+    var remoteAddress: String {
+        let host = ProcessInfo.processInfo.hostName
+        return "http://\(host.contains(".") ? host : host + ".local"):\(port)/remote"
+    }
+
+    /// Paired web remotes, by the name each gave itself.
+    var remoteNames: [String] {
+        _ = keysRevision
+        return tokens.all.compactMap { $0.name.hasPrefix(RemotePage.tokenPrefix) ? String($0.name.dropFirst(RemotePage.tokenPrefix.count)) : nil }.sorted()
+    }
+
+    func forgetRemote(_ name: String) {
+        for token in tokens.all where token.name == RemotePage.tokenPrefix + name { revokeKey(id: token.id) }
     }
 
     func newPairingCode() {

@@ -998,4 +998,57 @@ final class AppAPIBridge: LocalAPIBridge {
         appModel.noteExternalMutation()
         controls.refreshNextSlide()
     }
+
+    // MARK: - Web remote
+
+    /// A service as the web remote shows it: each item, and each presentation item's slides in play order,
+    /// with the occurrence `POST /v1/show/slide` fires (serviceItemId + occurrence). nil id: the current service.
+    func serviceSnapshot(id: String?) async -> APIServiceSnapshot? {
+        guard let serviceID = id ?? appModel.currentServiceID, let service = try? appModel.service(serviceID) else { return nil }
+        let decks = await filledDecks(in: service)
+        let colors = appModel.groupColors
+        var items: [APIServiceSnapshot.Item] = []
+        for item in appModel.runOfShow(service) {
+            var row = APIServiceSnapshot.Item(id: item.id, name: item.name, kind: item.itemKind.rawValue, colorHex: item.colorHex)
+            if item.itemKind == .presentation, let deck = decks[item.refId] {
+                let canvas = SlideSceneBuilder.canvasSize(for: deck)
+                let size = APIServiceSnapshot.Size(width: Int(canvas.width), height: Int(canvas.height))
+                let slides = SlideSceneBuilder.arrangedSlides(for: deck, arrangementId: item.arrangementId)
+                row.presentation = APIServiceSnapshot.PresentationRef(
+                    id: deck.id, name: deck.name, arrangementId: item.arrangementId,
+                    arrangementName: deck.arrangements?.first { $0.id == item.arrangementId }?.name,
+                    slides: slides.enumerated().map { index, slide in
+                        let section = deck.sections?.first { $0.id == slide.sectionId }
+                        let text = ConfidenceSceneBuilder.slideText(for: slide, in: deck).body
+                        return APIServiceSnapshot.SlideRef(
+                            id: slide.id, index: index, label: slide.name.isEmpty ? nil : slide.name,
+                            group: section?.name, groupColorHex: section?.resolvedColorHex(paletteColors: colors),
+                            text: text.isEmpty ? nil : text, thumbnailChecksum: nil, size: size)
+                    })
+            } else if item.itemKind == .media {
+                row.media = APIServiceSnapshot.MediaRef(id: item.refId, name: item.name, durationSeconds: item.duration, thumbnailChecksum: nil)
+            }
+            items.append(row)
+        }
+        return APIServiceSnapshot(service: APIShowStatus.ServiceRef(id: service.id, name: service.name), items: items)
+    }
+
+    /// A slide's picture for the web remote, as JPEG. Waits briefly while it renders the first time.
+    func slideImage(presentationId: String, slideId: String, width: Int) async -> Data? {
+        guard let deck = await libraryDeck(presentationId), let slide = deck.slides.first(where: { $0.id == slideId }) else { return nil }
+        let theme = appModel.theme(for: slide, in: deck)
+        let identity = "\(deck.id)|\(slide.id)|\(SlideSceneBuilder.lookKey(for: slide, theme: theme))"
+        let stamp = "\(appModel.entry(deck.id)?.updatedAt.timeIntervalSince1970 ?? 0)"
+        for _ in 0 ..< 40 {
+            if let image = ThumbnailStore.shared.slideContent(
+                slide: slide, theme: theme, render: render, model: appModel,
+                canvas: SlideSceneBuilder.canvasSize(for: deck),
+                cacheKey: "\(identity)|\(stamp)", identity: identity, pixelWidth: width,
+                mediaEffects: { [appModel] in appModel.mediaSceneEffects(id: $0) }) {
+                return RemoteSlideJPEG.encode(image)
+            }
+            try? await Task.sleep(for: .milliseconds(75))
+        }
+        return nil
+    }
 }

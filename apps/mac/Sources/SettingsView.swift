@@ -557,6 +557,15 @@ struct AppSettingsView: View {
                 control: AnyView(LocalAPIAddressRow(api: api))
             ),
             SettingsRowSpec(
+                id: "api.remote",
+                title: "Web remote",
+                caption: api.running
+                    ? "Run the show from any phone, tablet or laptop on this network: open \(api.remoteAddress) and enter the code.\(api.remoteNames.isEmpty ? "" : " Paired: \(api.remoteNames.joined(separator: ", ")).")"
+                    : "Turn on the API to use the web remote.",
+                keywords: "remote web phone iphone ipad android tablet browser control propresenter remote stage qr code pair",
+                control: AnyView(WebRemoteControl(api: api))
+            ),
+            SettingsRowSpec(
                 id: "api.tokens",
                 title: "Access keys",
                 caption: "Every client needs one.",

@@ -22,13 +22,17 @@ public final class LocalAPIServer: @unchecked Sendable {
 
         public var unpair: (@Sendable (APIToken) -> Void)?
 
+        /// The web remote's slide pictures: a JPEG of one slide, `width` pixels across.
+        public var slideImage: (@Sendable (_ presentationId: String, _ slideId: String, _ width: Int) async -> Data?)?
+
         public init(
             port: UInt16, serviceName: String, advertise: Bool, info: APIServerInfo,
             beat: (@Sendable () -> UInt64)? = nil, hold: (@Sendable (APIRoute) -> APIError?)? = nil,
             pair: (@Sendable (Data) async -> APIHandlerResponse)? = nil,
             blob: (@Sendable (String) -> URL?)? = nil,
             heard: (@Sendable (String) -> Void)? = nil,
-            unpair: (@Sendable (APIToken) -> Void)? = nil
+            unpair: (@Sendable (APIToken) -> Void)? = nil,
+            slideImage: (@Sendable (_ presentationId: String, _ slideId: String, _ width: Int) async -> Data?)? = nil
         ) {
             self.port = port
             self.serviceName = serviceName
@@ -40,6 +44,7 @@ public final class LocalAPIServer: @unchecked Sendable {
             self.blob = blob
             self.heard = heard
             self.unpair = unpair
+            self.slideImage = slideImage
         }
     }
 
@@ -153,6 +158,34 @@ public final class LocalAPIServer: @unchecked Sendable {
                     return Self.jsonResponse(.json(APIError.notFound("No such file here."), status: 404))
                 }
                 return HTTPResponse(statusCode: .ok, headers: [.contentType: "application/octet-stream"], body: body)
+            }
+        }
+
+        // The web remote: a page any phone or tablet on the network opens, paired with this computer's code.
+        await http.appendRoute(HTTPRoute("GET /remote")) { _ in
+            HTTPResponse(
+                statusCode: .ok,
+                headers: [HTTPHeader("Content-Type"): "text/html; charset=utf-8", HTTPHeader("Cache-Control"): "no-cache"],
+                body: RemotePage.html)
+        }
+        if let slideImage = configuration.slideImage {
+            let tokens = self.tokens
+            await http.appendRoute(HTTPRoute("GET /v1/slide-image")) { request in
+                guard Self.authenticate(request, tokens: tokens) != nil else {
+                    return Self.jsonResponse(.json(APIError.unauthorized(), status: 401))
+                }
+                let query = Dictionary(request.query.map { ($0.name, $0.value) }, uniquingKeysWith: { first, _ in first })
+                guard let presentation = query["presentation"], let slide = query["slide"] else {
+                    return Self.jsonResponse(.json(APIError.badRequest("Send presentation and slide."), status: 400))
+                }
+                let width = min(1280, max(80, Int(query["width"] ?? "") ?? 480))
+                guard let jpeg = await slideImage(presentation, slide, width) else {
+                    return Self.jsonResponse(.json(APIError.notFound("No picture of that slide yet."), status: 404))
+                }
+                return HTTPResponse(
+                    statusCode: .ok,
+                    headers: [.contentType: "image/jpeg", HTTPHeader("Cache-Control"): "private, max-age=30"],
+                    body: jpeg)
             }
         }
 
