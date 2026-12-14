@@ -33,6 +33,9 @@ import Testing
             .moves(["alertVisible"]),  
             .quiet("the linked-text clock re-applies the live scene; apply() writes state only on a change"),
         ],
+        "ProductionClockController.swift": [
+            .quiet("the hold-at-zero poll pauses the main timer only when Bounce is off and it has reached zero"),
+        ],
         "PerformanceHUD.swift": [.quiet("the debug HUD samples its own @State twice a second")],
         "MediaSoak.swift": [.quiet("the soak harness's own readout")],
         "AudioMixerModule.swift": [.moves(["displayLevels", "busLevels", "playerLevels", "outputLevels"])],  
